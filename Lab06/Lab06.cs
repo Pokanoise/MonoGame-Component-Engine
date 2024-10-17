@@ -186,6 +186,12 @@ namespace Lab06
             foreach (Transform transform in transforms)
                 model.Draw(transform.World, camera.View, camera.Projection);
 
+            _spriteBatch.Begin();
+
+            //_spriteBatch.DrawString(spriteFont, "Collisions : " + numberOfCollisions, new Vector2(10, 20), Color.Bisque)
+
+            _spriteBatch.End();
+
             base.Draw(gameTime);
         }
     }
