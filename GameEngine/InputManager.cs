@@ -1,40 +1,42 @@
 ﻿using Microsoft.Xna.Framework.Input;
-using System;
-
 
 namespace CPI311.GameEngine
 {
     public static class InputManager
     {
-        static KeyboardState PreviousKeyboardState { get; set; }
-        static KeyboardState CurrentKeyboardState { get; set; }
-        static MouseState PreviousMouseState { get; set; }
-        static MouseState CurrentMouseState { get; set; }
+        private static KeyboardState previousKeyboardState;
+        private static KeyboardState currentKeyboardState;
+        private static MouseState previousMouseState;
+        private static MouseState currentMouseState;
 
         public static void Initialize()
         {
-            PreviousKeyboardState = CurrentKeyboardState = Keyboard.GetState();
-            PreviousMouseState = CurrentMouseState = Mouse.GetState();
+            previousKeyboardState = currentKeyboardState = Keyboard.GetState();
+            previousMouseState = currentMouseState = Mouse.GetState();
         }
+
         public static void Update()
         {
-            PreviousKeyboardState = CurrentKeyboardState;
-            CurrentKeyboardState = Keyboard.GetState();
-            PreviousMouseState = CurrentMouseState;
-            CurrentMouseState = Mouse.GetState();
+            previousKeyboardState = currentKeyboardState;
+            currentKeyboardState = Keyboard.GetState();
+            previousMouseState = currentMouseState;
+            currentMouseState = Mouse.GetState();
         }
+
         public static bool IsKeyDown(Keys key)
         {
-            return CurrentKeyboardState.IsKeyDown(key);
+            return currentKeyboardState.IsKeyDown(key);
         }
 
         public static bool IsKeyPressed(Keys key)
         {
-            return CurrentKeyboardState.IsKeyDown(key) &&
-                PreviousKeyboardState.IsKeyUp(key);
+            return currentKeyboardState.IsKeyDown(key) &&
+                   previousKeyboardState.IsKeyUp(key);
         }
 
-
-
+        // Properties to access mouse states
+        public static MouseState CurrentMouseState => currentMouseState;
+        public static MouseState PreviousMouseState => previousMouseState;
+        public static int ScrollWheelDelta => currentMouseState.ScrollWheelValue - previousMouseState.ScrollWheelValue;
     }
 }

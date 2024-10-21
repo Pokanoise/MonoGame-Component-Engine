@@ -81,8 +81,6 @@ namespace CPI311.GameEngine
             }
         }
 
-
-
         // *** Methods
         public Transform()  // Constructor
         {

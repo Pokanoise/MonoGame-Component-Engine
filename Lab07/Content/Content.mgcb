@@ -20,6 +20,12 @@
 /processorParam:TextureFormat=Compressed
 /build:Font.spritefont
 
+#begin SimpleShading.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:SimpleShading.fx
+
 #begin Sphere.FBX
 /importer:FbxImporter
 /processor:ModelProcessor

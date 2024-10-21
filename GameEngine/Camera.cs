@@ -13,6 +13,10 @@ namespace CPI311.GameEngine
 
         public Transform Transform { get; set; }
 
+        private float MinFieldOfView = MathHelper.ToRadians(10);  // Minimum FOV
+        private float MaxFieldOfView = MathHelper.ToRadians(90);  // Maximum FOV
+
+
         public Matrix Projection
         {
             get { return Matrix.CreatePerspectiveFieldOfView(FieldOfView, AspectRatio, NearPlane, FarPlane); }
@@ -36,6 +40,12 @@ namespace CPI311.GameEngine
             NearPlane = 0.1f; 
             FarPlane = 1000f;
 
+        }
+
+        public void UpdateFieldOfView(float delta)
+        {
+            FieldOfView -= delta;
+            FieldOfView = MathHelper.Clamp(FieldOfView, MinFieldOfView, MaxFieldOfView);
         }
     }
 }
