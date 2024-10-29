@@ -37,6 +37,7 @@ namespace CPI311.GameEngine
         }
         public virtual void Apply(int currentPass)
         {
+
             effect.CurrentTechnique = effect.Techniques[CurrentTechnique];
             effect.Parameters["World"].SetValue(World);
             effect.Parameters["View"].SetValue(Camera.View);

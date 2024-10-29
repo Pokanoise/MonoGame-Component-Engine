@@ -1,4 +1,5 @@
 ﻿using Microsoft.Xna.Framework.Input;
+using System.Numerics;
 
 namespace CPI311.GameEngine
 {
@@ -38,5 +39,11 @@ namespace CPI311.GameEngine
         public static MouseState CurrentMouseState => currentMouseState;
         public static MouseState PreviousMouseState => previousMouseState;
         public static int ScrollWheelDelta => currentMouseState.ScrollWheelValue - previousMouseState.ScrollWheelValue;
+
+        // *** Lab08 ***
+        public static Vector2 GetMousePosition()
+        {
+            return new Vector2(CurrentMouseState.X, CurrentMouseState.Y);
+        }
     }
 }

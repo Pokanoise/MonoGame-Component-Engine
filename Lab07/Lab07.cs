@@ -29,6 +29,7 @@ namespace Lab07
         List<Transform> transforms;
         List<Rigidbody> rigidbodies;
         List<Collider> colliders;
+        List<Renderer> renderers;
 
         Model model;
         Camera camera;
@@ -36,15 +37,20 @@ namespace Lab07
         Transform modelTransform;
         Transform cameraTransform;
 
-
         Random random;
 
         private int numberOfCollisions;
 
+        // Light
+        private Light collisionLight;
+
+        Texture2D texture;
 
         public Lab07()
         {
             _graphics = new GraphicsDeviceManager(this);
+            _graphics.GraphicsProfile = GraphicsProfile.HiDef;
+
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
         }
@@ -64,6 +70,7 @@ namespace Lab07
             colliders = new List<Collider>();
             boxCollider = new BoxCollider();
             boxCollider.Size = 10;
+            renderers = new List<Renderer>();
 
             //renderers = new List<Renderer>();
 
@@ -90,6 +97,16 @@ namespace Lab07
 
             // Set the camera position far enough to see the box (Size = 10)
             cameraTransform.LocalPosition = new Vector3(0, 10, 30); // Positioned 15 units up and 20 units away from the box
+
+            // Load light
+            collisionLight = new Light
+            {
+                Ambient = Color.White * 0.2f, // Dim ambient light
+                Diffuse = Color.Yellow,        // Bright diffuse light (sun color)
+                Specular = Color.White         // White specular highlights
+            };
+
+            Light.Current = collisionLight;
 
         }
 
@@ -178,6 +195,10 @@ namespace Lab07
                     * normal * rigidbodies[i].Mass * rigidbodies[j].Mass;
                     rigidbodies[i].Impulse += velocityNormal / 2;
                     rigidbodies[j].Impulse += -velocityNormal / 2;
+
+                    // Add light on collision
+                    
+
                 }
             }
 
@@ -188,17 +209,32 @@ namespace Lab07
         {
             GraphicsDevice.Clear(Color.CornflowerBlue);
 
-            // TODO: Add your drawing code here
-            foreach (Transform transform in transforms)
+            // Update sphere colors based on speed without Renderer
+            for (int i = 0; i < transforms.Count; i++)
+            {
+                Transform transform = transforms[i];
+                float speed = rigidbodies[i].Velocity.Length();
+                float speedValue = MathHelper.Clamp(speed / 20f, 0, 1);
+
+                // Update diffuse color based on speed
+                (model.Meshes[0].Effects[0] as BasicEffect).DiffuseColor =
+                    new Vector3(speedValue, speedValue, 1);
+
+                // Draw the sphere
                 model.Draw(transform.World, camera.View, camera.Projection);
+            }
+
+            // Draw using Renderer component
+            for (int i = 0; i < renderers.Count; i++)
+            {
+                renderers[i].Draw();
+            }
 
             _spriteBatch.Begin();
-
-            //_spriteBatch.DrawString(spriteFont, "Collisions : " + numberOfCollisions, new Vector2(10, 20), Color.Bisque)
-
             _spriteBatch.End();
 
             base.Draw(gameTime);
+
         }
 
         // *** Lab07 ***
@@ -214,7 +250,6 @@ namespace Lab07
 
         private void AddSphere(int i)
         {
-         
 
             Transform transform = new Transform();
             transform.localPosition += new Vector3(random.Next(0, 8), random.Next(0, 8), random.Next(0, 8)); //avoid overlapping each sphere
@@ -235,9 +270,10 @@ namespace Lab07
             rigidbodies.Add(rigidbody);
 
             // *** Lab07-E ***
-            //Texture2D texture = Content.Load<Texture2D>("Square");
-            //Renderer renderer = new Renderer(model, Transform, camera, Content, GraphicsDevice, light, 1, null, 20f, texture )
-            //renderers.Add
+            texture = Content.Load<Texture2D>("wiggle-grey");
+            Renderer renderer = new Renderer(model, transform, camera, Content, GraphicsDevice, Light.Current, 1, "SimpleShading", 20f, texture);
+            //renderers.Add(renderer);
+            
         }
     }
 }

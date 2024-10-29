@@ -9,12 +9,18 @@ namespace CPI311.GameEngine
         public Color Ambient { get; set; }
         public Color Diffuse { get; set; }
         public Color Specular { get; set; }
+
+        // New intensity property
+        public float Intensity { get; set; }
+
         public Light()
         {
             Ambient = Color.White;
             Diffuse = Color.White;
             Specular = Color.White;
+            Intensity = 1.0f;  // Default intensity
         }
+
         static Light()
         {
             Default = new Light();

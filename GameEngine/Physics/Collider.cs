@@ -1,4 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
+using System.Security.Policy;
 
 namespace CPI311.GameEngine.Physics
 {
@@ -8,6 +9,13 @@ namespace CPI311.GameEngine.Physics
         {
             normal = Vector3.Zero;
             return false;
+        }
+
+        // *** Lab08 Update ***
+        // Ray casted from screen to world
+        public virtual float? Intersect(Ray ray)
+        {
+            return null;
         }
     }
 }

@@ -16,6 +16,7 @@ namespace CPI311.GameEngine
         public GraphicsDevice g;
         public Camera Camera;
         public Light Light;
+        public float shininess;
 
         public Renderer() { }
         public Renderer(Model objModel, Transform objTransform, Camera camera, ContentManager content, GraphicsDevice graphicsDevice, Light light, int currentTechnique,

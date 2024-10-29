@@ -1,5 +1,6 @@
 ﻿using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace CPI311.GameEngine
 {
@@ -16,7 +17,25 @@ namespace CPI311.GameEngine
         private float MinFieldOfView = MathHelper.ToRadians(10);  // Minimum FOV
         private float MaxFieldOfView = MathHelper.ToRadians(90);  // Maximum FOV
 
+        public Vector2 Position { get; set; }
+        public Vector2 Size     { get; set; }
+        public Viewport Viewport
+        {
+            get
+            {
+                return new Viewport( (int)(ScreenManager.Width  * Position.X),
+                                     (int)(ScreenManager.Height * Position.Y),
+                                     (int)(ScreenManager.Width  * Size.X),
+                                     (int)(ScreenManager.Height * Size.Y));
+            }
+        }
 
+        public Ray ScreenPointToWorldRay(Vector2 position)
+        {
+            Vector3 start = Viewport.Unproject(new Vector3(position, 0), Projection, View, Matrix.Identity);
+            Vector3 end   = Viewport.Unproject(new Vector3(position, 1), Projection, View, Matrix.Identity);
+            return new Ray(start, end);
+        }
         public Matrix Projection
         {
             get { return Matrix.CreatePerspectiveFieldOfView(FieldOfView, AspectRatio, NearPlane, FarPlane); }

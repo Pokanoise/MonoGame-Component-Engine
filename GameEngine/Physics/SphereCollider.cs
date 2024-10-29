@@ -23,5 +23,22 @@ namespace CPI311.GameEngine.Physics
 
             return base.Collides(other, out normal);
         }
+
+        public override float? Intersect(Ray ray)
+        {
+            Matrix worldInv = Matrix.Invert(Transform.World);
+
+            ray.Position  = Vector3.Transform(ray.Position, worldInv);
+            ray.Direction = Vector3.TransformNormal(ray.Direction, worldInv);
+
+            float length = ray.Direction.Length();
+            ray.Direction /= length;
+            
+            float? p = new BoundingSphere(Vector3.Zero, Radius).Intersects(ray);
+
+            if (p != null) return (float)p * length;
+
+            return null;
+        }
     }
 }

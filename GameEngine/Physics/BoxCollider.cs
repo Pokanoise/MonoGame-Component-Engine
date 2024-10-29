@@ -68,5 +68,15 @@ namespace CPI311.GameEngine.Physics
                     }
             return base.Collides(other, out normal);
         }
+
+        // *** Lab08 Update ***
+        public override float? Intersect(Ray ray)
+        {
+            Matrix worldInv = Matrix.Invert(Transform.World);
+            ray.Position = Vector3.Transform(ray.Position, worldInv);
+            ray.Direction = Vector3.TransformNormal(ray.Direction, worldInv);
+
+            return new BoundingBox(-Vector3.One * Size, Vector3.One * Size).Intersects(ray);
+        }
     }
 }
