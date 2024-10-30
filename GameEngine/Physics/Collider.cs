@@ -1,7 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using System.Security.Policy;
 
-namespace CPI311.GameEngine.Physics
+namespace CPI311.GameEngine
 {
     public class Collider : Component
     {

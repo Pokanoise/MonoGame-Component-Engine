@@ -2,7 +2,7 @@
 using System.Drawing;
 using Microsoft.Xna.Framework;
 
-namespace CPI311.GameEngine.Physics
+namespace CPI311.GameEngine
 {
     public class BoxCollider : Collider
     {
