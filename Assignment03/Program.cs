@@ -1,3 +1,3 @@
 ﻿
-using var game = new Assignment03.Game1();
+using var game = new Assignment03.Assignment03();
 game.Run();

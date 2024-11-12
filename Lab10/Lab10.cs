@@ -14,6 +14,7 @@ namespace Lab10
 
         Effect effect;
         Camera camera;
+        Light light;
 
         public Lab10()
         {
@@ -43,7 +44,6 @@ namespace Lab10
             camera.Transform = new Transform();
             camera.Transform.LocalPosition = Vector3.Backward * 5 + Vector3.Right * 3 + Vector3.Up * 5;
 
-
             terrain = new TerrainRenderer(
                                             Content.Load<Texture2D>("Heightmap"),
                                             Vector2.One * 100, Vector2.One * 200); 
@@ -54,11 +54,18 @@ namespace Lab10
 
             effect = Content.Load<Effect>("TerrainShader");
 
-            effect.Parameters["AmbientColor"].SetValue(new Vector3());
-            effect.Parameters["DiffuseColor"].SetValue(new Vector3());
-            //effect.Parameters[]
+            effect.Parameters["AmbientColor"].SetValue(new Vector3(0.4f, 0.4f, 0.4f));
+            effect.Parameters["DiffuseColor"].SetValue(new Vector3(0.3f, 0.3f, 0.3f));
+            effect.Parameters["SpecularColor"].SetValue(new Vector3(0.1f, 0.0f, 0.2f));
+            effect.Parameters["Shininess"].SetValue(20f);
+            effect.Parameters["LightPosition"].SetValue(camera.Transform.LocalPosition + Vector3.Forward * 3);
 
-
+            //*** Lab7 Light ********************
+            Transform lightTransform = new Transform();
+            lightTransform.LocalPosition = Vector3.Backward * 10 + Vector3.Right * 5;
+            light = new Light();
+            light.Transform = lightTransform;
+            //***********************************
         }
 
         protected override void Update(GameTime gameTime)
@@ -73,6 +80,19 @@ namespace Lab10
             if (InputManager.IsKeyDown(Keys.W)) // move forward
                 camera.Transform.LocalPosition += camera.Transform.Forward * Time.ElapsedGameTime;
 
+            if (InputManager.IsKeyDown(Keys.S)) // move backward
+                camera.Transform.LocalPosition += camera.Transform.Backward * Time.ElapsedGameTime;
+
+            if (InputManager.IsKeyDown(Keys.A)) // move left
+                camera.Transform.LocalPosition += camera.Transform.Left * Time.ElapsedGameTime;
+
+            if (InputManager.IsKeyDown(Keys.D)) // move right
+                camera.Transform.LocalPosition += camera.Transform.Right * Time.ElapsedGameTime;
+
+            camera.Transform.LocalPosition = new Vector3(  camera.Transform.LocalPosition.X,
+                                                           terrain.GetAltitude(camera.Transform.LocalPosition),
+                                                           camera.Transform.LocalPosition.Z) + Vector3.Up;
+
             base.Update(gameTime);
         }
 
@@ -84,7 +104,7 @@ namespace Lab10
             effect.Parameters["View"].SetValue(camera.View);
             effect.Parameters["Projection"].SetValue(camera.Projection);
             effect.Parameters["World"].SetValue(terrain.Transform.World);
-            effect.Parameters["CameraPosition"].SetValue();
+            effect.Parameters["CameraPosition"].SetValue(camera.Transform.LocalPosition);
 
             foreach (EffectPass pass in effect.CurrentTechnique.Passes)
             {

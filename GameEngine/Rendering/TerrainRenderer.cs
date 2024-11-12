@@ -36,8 +36,10 @@ namespace CPI311.GameEngine
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                     Vertices[r * cols + c] = new VertexPositionTexture(
-                    offset + new Vector3(c * stepX, GetHeight(new Vector2(c * res.X, r)), r * stepZ),
-                    new Vector2(c / res.X, r / res.Y));
+    offset + new Vector3(c * stepX,
+    GetHeight(new Vector2(c / res.X, r / res.Y)),
+    r * stepZ),
+    new Vector2(c / res.X, r / res.Y));
 
             Indices = new int[(rows - 1) *(cols - 1) * 6];
             int index = 0;
@@ -62,10 +64,11 @@ namespace CPI311.GameEngine
             int x = (int)tex.X; float u = tex.X - x;
             int y = (int)tex.Y; float v = tex.Y - y;
 
-            return Heights[y * HeightMap.Width + x] * (1 - u) * (1 - v) +
-                   Heights[y * HeightMap.Width + Math.Min((x + 1), HeightMap.Width - 1)] * u * (1 - v) +
-                   Heights[(y + 1) * HeightMap.Width + x] * (1 - u ) * v +
-                   Heights[Math.Min((y + 1), HeightMap.Height - 1) * Math.Min((x + 1), HeightMap.Width - 1)] * u * v;
+            return  Heights[y * HeightMap.Width + x] * (1 - u) * (1 - v) +
+                    Heights[y * HeightMap.Width + Math.Min((x + 1), HeightMap.Width - 1)] * u * (1 - v) +
+                    Heights[Math.Min((y + 1), HeightMap.Height - 1) * HeightMap.Width + x] * (1 - u) * v +
+                    Heights[Math.Min((y + 1), HeightMap.Height - 1) * HeightMap.Width + Math.Min((x + 1), HeightMap.Width - 1)] * u * v;
+
         }
 
         public float GetAltitude(Vector3 position)
@@ -78,7 +81,7 @@ namespace CPI311.GameEngine
             return -1;
 
         }
-                    private void CreateHeights()
+        private void CreateHeights()
         {
             Color[] data = new Color[HeightMap.Width * HeightMap.Height];
             HeightMap.GetData<Color>(data);
