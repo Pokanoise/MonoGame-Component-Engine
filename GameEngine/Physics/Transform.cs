@@ -57,7 +57,29 @@ namespace CPI311.GameEngine
         // *** Global Pos, Rot, Scale
         public Vector3 Position
         {
+            
+
             get { return World.Translation; }
+
+            set
+            {
+                if (Parent == null) localPosition = value;
+                else
+                {
+                    Matrix total = World;
+                    total.Translation = value;
+                    // Calculate the local position by transforming the global value to the parent's local space
+                    Matrix parentWorldInverse = Matrix.Invert(Parent.World);
+                    Vector3 transformedPosition = Vector3.Transform(value, parentWorldInverse);
+                    localPosition = transformedPosition;
+
+                }
+
+
+                UpdateWorld();
+
+
+            }
         }
 
         public Quaternion Rotation
@@ -110,6 +132,11 @@ namespace CPI311.GameEngine
         public void Rotate(Vector3 axis, float angle)
         {
             LocalRotation *= Quaternion.CreateFromAxisAngle(axis, angle);
+        }
+
+        public void Update()
+        {
+            UpdateWorld();
         }
 
     }

@@ -35,6 +35,12 @@ namespace CPI311.GameEngine
                    previousKeyboardState.IsKeyUp(key);
         }
 
+        public static bool IsKeyReleased(Keys key)
+        {
+            return currentKeyboardState.IsKeyUp(key) &&
+                   previousKeyboardState.IsKeyDown(key);
+        }
+
         // Properties to access mouse states
         public static MouseState CurrentMouseState => currentMouseState;
         public static MouseState PreviousMouseState => previousMouseState;
@@ -44,6 +50,49 @@ namespace CPI311.GameEngine
         public static Vector2 GetMousePosition()
         {
             return new Vector2(CurrentMouseState.X, CurrentMouseState.Y);
+        }
+
+        public static bool IsMousePressed(int input)
+        {
+            if (input == 0)
+            {
+                return currentMouseState.LeftButton == ButtonState.Pressed &&
+                   previousMouseState.LeftButton == ButtonState.Released;
+            }
+
+            if (input == 2)
+            {
+                return currentMouseState.MiddleButton == ButtonState.Pressed &&
+                   previousMouseState.MiddleButton == ButtonState.Released;
+            }
+
+            else if (input == 1)
+            {
+                return currentMouseState.RightButton == ButtonState.Pressed &&
+                   previousMouseState.RightButton == ButtonState.Released;
+            }
+
+            return false;
+           
+        }
+
+        public static bool IsMouseReleased(int input)
+        {
+
+            switch (input)
+            {
+                case 0:
+                    return previousMouseState.LeftButton == ButtonState.Pressed &&
+                           CurrentMouseState.LeftButton  == ButtonState.Released;
+                case 1:
+                    return previousMouseState.RightButton == ButtonState.Pressed &&
+                           CurrentMouseState.RightButton  == ButtonState.Released;
+                case 2:
+                    return previousMouseState.MiddleButton == ButtonState.Pressed &&
+                           CurrentMouseState.MiddleButton  == ButtonState.Released;
+            }
+
+            return false;
         }
     }
 }
