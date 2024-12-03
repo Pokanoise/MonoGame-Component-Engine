@@ -7,6 +7,7 @@ using System;
 
 using Microsoft.Xna.Framework.Media;
 using Microsoft.Xna.Framework.Audio;
+using System.Xml.Linq;
 
 
 namespace Skyline_Premier
@@ -69,6 +70,16 @@ namespace Skyline_Premier
         private TimeSpan fadeInProgress;    // Track the fade-in progress
         private float musicVolume = 0.5f;
         private bool isMuted = false;
+
+        //**********************
+        Model groundPlane, citizen;
+        Texture2D groundTexture, citizenTexture;
+        //**********************
+
+        // Camera Properties
+        Camera camera, worldCamera;
+        Transform cameraTransform, worldCameraTransform;
+        int cameraMode = 0;
 
         public Game1()
         {
@@ -176,7 +187,7 @@ namespace Skyline_Premier
                 Text = "",
                 Bounds = new Rectangle(793, 361, 333, 83),  // Different Position
                 ClickSound = buttonClickSound
-            }; resumeButton.Action += ReturnToScene;
+            }; resumeButton.Action += Resume;
 
             guiElements.Add(playButton);
             guiElements.Add(infoButton);
@@ -186,8 +197,9 @@ namespace Skyline_Premier
             guiElements.Add(resumeButton);
             
 
-            MainMenuBG = Content.Load<Texture2D>("Skyline Premier");
+            MainMenuBG    = Content.Load<Texture2D>("Skyline Premier");
             keyControlsBG = Content.Load<Texture2D>("ControlsPage");
+            pauseBG = Content.Load<Texture2D>("Pause Screen");
 
             songs[SoundTrack.LoungingAround]    = Content.Load<Song>("1372124_Lounging-Around");
             songs[SoundTrack.Ruby_no_Kokoro]    = Content.Load<Song>("Ruby no Kokoro");
@@ -203,6 +215,22 @@ namespace Skyline_Premier
 
             MediaPlayer.Play(songs[currentSong]);
             MediaPlayer.Volume = 0f;
+
+            // *** Load World Models ***
+            groundPlane = Content.Load<Model>("Plane");
+            citizen     = Content.Load<Model>("Sphere");
+
+            groundTexture = Content.Load<Texture2D>("cityGrass");
+
+            // Camera properties
+            cameraTransform = new Transform();
+            camera = new Camera();
+            camera.Transform = cameraTransform;
+
+            worldCameraTransform = new Transform();
+            worldCamera = new Camera();
+            worldCamera.Transform = worldCameraTransform;
+            worldCameraTransform.localPosition = new Vector3(0, 30, 0);
 
 
         }
@@ -233,7 +261,11 @@ namespace Skyline_Premier
             if (InputManager.IsKeyDown(Keys.LeftControl) && InputManager.IsKeyPressed(Keys.N))
                     PlayNextSong();
 
-  
+            if (InputManager.IsKeyPressed(Keys.Escape))
+            {
+                currentScene = scenes["Pause"];
+            }
+
 
             // Media Player State
             if (MediaPlayer.State == MediaState.Stopped)
@@ -293,11 +325,28 @@ namespace Skyline_Premier
         {
             foreach (GUIElement element in guiElements)
                 element.Update();
+            
+            
         }
 
         void PlayDraw()
         {
-            // You can draw anything for the play mode here.
+            // Begin drawing with the SpriteBatch
+            _spriteBatch.Begin();
+
+            // Rotate Plane
+            Quaternion groundPlaneRotation = Quaternion.CreateFromAxisAngle(Vector3.Left, MathHelper.PiOver2);
+
+            Vector3 groundRotationAxis = Vector3.Left; // Z-axis
+
+            // Define the rotation angle (in radians)
+            float groundRotationAngleZ = MathHelper.ToRadians(90); // Example: 45-degree rotation on the Z-axis
+
+            // Draw the ground plane with rotation along the Z-axis
+            DrawModel(groundPlane, new Vector3(0, -40, 0), 100f, groundRotationAngleZ, groundRotationAxis, worldCamera, groundTexture);
+
+            // End drawing with the SpriteBatch
+            _spriteBatch.End();
         }
 
         void PlayMode(GUIElement element)
@@ -310,15 +359,26 @@ namespace Skyline_Premier
 
         void Pause(GUIElement element)
         {
-            currentScene = scenes["Pause"];
-            sceneHistory.Push(currentScene);
-            inPause = !inPause;
+            sceneHistory.Push(currentScene);  // Push the current scene (PlayMode) onto the stack
+            currentScene = scenes["Pause"];   // Switch to the Pause scene
+            inPause = true;
 
         }
 
-        void PauseUpdate() { }
+        void PauseUpdate()
+        {
+            foreach (var element in guiElements)
+                element.Update();
+        }
 
-        void PauseDraw() { }
+        void PauseDraw() 
+        {
+            _spriteBatch.Begin();
+
+            _spriteBatch.Draw(pauseBG, new Rectangle(0, 0, _graphics.PreferredBackBufferWidth, _graphics.PreferredBackBufferHeight), Color.White);
+
+            _spriteBatch.End();
+        }
 
         void InfoUpdate() 
         {
@@ -355,6 +415,15 @@ namespace Skyline_Premier
                 currentScene = sceneHistory.Peek();
             }
         }
+
+        void Resume(GUIElement element)
+        {
+            // Check if there are any scenes in the stack
+            currentScene = scenes["PlayMode"];
+
+        }
+
+
 
         void ExitGame(GUIElement element)
         {
@@ -402,6 +471,35 @@ namespace Skyline_Premier
             MediaPlayer.Volume -= 0.1f;
         }
 
+        void DrawModel(Model model, Vector3 position, float scale, float rotationAngle, Vector3 rotationAxis, Camera activeCamera, Texture2D texture)
+        {
+            Matrix scaleMatrix = Matrix.CreateScale(scale);
+            Matrix rotationMatrix = Matrix.CreateFromAxisAngle(rotationAxis, rotationAngle);
+            Matrix translationMatrix = Matrix.CreateTranslation(position);
+            Matrix worldMatrix = scaleMatrix * rotationMatrix * translationMatrix;
+
+            foreach (ModelMesh mesh in model.Meshes)
+            {
+                foreach (BasicEffect meshEffect in mesh.Effects)
+                {
+                    meshEffect.EnableDefaultLighting();
+
+                    // Set ambient, diffuse, and specular colors from the current light
+                    meshEffect.DiffuseColor = Light.Current.Diffuse.ToVector3();
+                    meshEffect.AmbientLightColor = Light.Current.Ambient.ToVector3();
+                    meshEffect.SpecularColor = Light.Current.Specular.ToVector3();
+                    meshEffect.SpecularPower = 32;
+
+                    meshEffect.World = worldMatrix;
+                    meshEffect.View = activeCamera.View;
+                    meshEffect.Projection = activeCamera.Projection;
+
+                    meshEffect.TextureEnabled = true;
+                    meshEffect.Texture = texture; // Assign the texture to the mesh
+                }
+                mesh.Draw();
+            }
+        }
         void ButtonStateManager()
         {
             string currentSceneName = null;
@@ -429,10 +527,12 @@ namespace Skyline_Premier
 
                 case "PlayMode":
                     // Handle button state for PlayMode scene
-                    pauseButton.isActive = true;
+                    pauseButton.isActive = false;
 
                     returnButton.isActive = false;
                     resumeButton.isActive = false;
+                    exitButton.isActive   = false;
+                    infoButton.isActive   = false;
                     break;
 
                 case "Pause":
