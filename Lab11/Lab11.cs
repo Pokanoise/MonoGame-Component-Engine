@@ -24,7 +24,6 @@ namespace Lab11
         Dictionary<String, Scene> scenes;
         Scene currentScene;
 
-
         private GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
 

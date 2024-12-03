@@ -76,6 +76,30 @@ namespace CPI311.GameEngine
            
         }
 
+        public static bool IsMouseDown(int input)
+        {
+            if (input == 0)
+            {
+                return currentMouseState.LeftButton == ButtonState.Pressed &&
+                   previousMouseState.LeftButton == ButtonState.Pressed;
+            }
+
+            if (input == 2)
+            {
+                return currentMouseState.MiddleButton == ButtonState.Pressed &&
+                   previousMouseState.MiddleButton == ButtonState.Pressed;
+            }
+
+            else if (input == 1)
+            {
+                return currentMouseState.RightButton == ButtonState.Pressed &&
+                   previousMouseState.RightButton == ButtonState.Pressed;
+            }
+
+            return false;
+
+        }
+
         public static bool IsMouseReleased(int input)
         {
 
