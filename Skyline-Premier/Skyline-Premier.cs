@@ -379,7 +379,6 @@ namespace Skyline_Premier
 
             _spriteBatch.End();
         }
-
         void InfoUpdate() 
         {
             foreach (var element in guiElements)
