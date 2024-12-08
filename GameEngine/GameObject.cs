@@ -1,23 +1,23 @@
-﻿using CPI311.GameEngine;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework;
 
 namespace CPI311.GameEngine
 {
     public class GameObject
     {
         public Transform Transform { get; protected set; }
-        public Camera Camera { get { return Get<Camera>(); } }
+        public Camera Camera { get { return Get<Camera>(); } }  // Check if Camera is Component
         public Rigidbody Rigidbody { get { return Get<Rigidbody>(); } }
+
         public Collider Collider { get { return Get<Collider>(); } }
-        public Renderer Renderer { get { return Get<Renderer>(); } } // Added Renderer
+
 
         private Dictionary<Type, Component> Components { get; set; }
         private List<IUpdateable> Updateables { get; set; }
         private List<IRenderable> Renderables { get; set; }
         private List<IDrawable> Drawables { get; set; }
+
 
         public GameObject()
         {
@@ -28,7 +28,20 @@ namespace CPI311.GameEngine
             Drawables = new List<IDrawable>();
         }
 
-        // Existing Add method (adds component by type)
+        // *** A new Add (T) function here for Assignment3-(2), 4, and 5 ***********
+        public void Add<T>(T component) where T : Component
+        {
+            Remove<T>();
+            component.GameObject = this;
+            component.Transform = Transform;
+            Components.Add(typeof(T), component);
+            if (component is IUpdateable) Updateables.Add(component as IUpdateable);
+            if (component is IRenderable) Renderables.Add(component as IRenderable);
+            if (component is IDrawable) Drawables.Add(component as IDrawable);
+        }
+        //**************************************************************************
+
+
         public T Add<T>() where T : Component, new()
         {
             Remove<T>();
@@ -36,30 +49,18 @@ namespace CPI311.GameEngine
             component.GameObject = this;
             component.Transform = Transform;
             Components.Add(typeof(T), component);
-
             if (component is IUpdateable) Updateables.Add(component as IUpdateable);
             if (component is IRenderable) Renderables.Add(component as IRenderable);
             if (component is IDrawable) Drawables.Add(component as IDrawable);
             return component;
         }
 
-        // New Add method (adds component by instance)
-        public void Add<T>(T component) where T : Component
-        {
-            Remove<T>();
-            component.GameObject = this;
-            component.Transform = Transform;
-            Components.Add(typeof(T), component);
-
-            if (component is IUpdateable) Updateables.Add(component as IUpdateable);
-            if (component is IRenderable) Renderables.Add(component as IRenderable);
-            if (component is IDrawable) Drawables.Add(component as IDrawable);
-        }
-
         public T Get<T>() where T : Component
         {
-            if (Components.ContainsKey(typeof(T))) return Components[typeof(T)] as T;
-            else return null;
+            if (Components.ContainsKey(typeof(T)))
+                return Components[typeof(T)] as T;
+            else
+                return null;
         }
 
         public void Remove<T>() where T : Component
@@ -68,9 +69,12 @@ namespace CPI311.GameEngine
             {
                 Component component = Components[typeof(T)];
                 Components.Remove(typeof(T));
-                if (component is IUpdateable) Updateables.Remove(component as IUpdateable);
-                if (component is IRenderable) Renderables.Remove(component as IRenderable);
-                if (component is IDrawable) Drawables.Remove(component as IDrawable);
+                if (component is IUpdateable)
+                    Updateables.Remove(component as IUpdateable);
+                if (component is IRenderable)
+                    Renderables.Remove(component as IRenderable);
+                if (component is IDrawable)
+                    Drawables.Remove(component as IDrawable);
             }
         }
 
@@ -78,13 +82,11 @@ namespace CPI311.GameEngine
         {
             foreach (IUpdateable component in Updateables) component.Update();
         }
-
         public virtual void Draw()
         {
             foreach (IRenderable component in Renderables) component.Draw();
         }
-
-        public void Draw(SpriteBatch spriteBatch)
+        public virtual void Draw(SpriteBatch spriteBatch)
         {
             foreach (IDrawable component in Drawables) component.Draw(spriteBatch);
         }

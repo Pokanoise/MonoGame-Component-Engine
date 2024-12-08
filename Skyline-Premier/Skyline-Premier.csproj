@@ -17,6 +17,8 @@
     <None Remove="Content\1338671_lilac.mp3" />
     <None Remove="Content\1372124_Lounging-Around.mp3" />
     <None Remove="Content\911253_Nat-King-Cole---Autmn-Leav.mp3" />
+    <None Remove="Content\AbrilFatface-Regular.ttf" />
+    <None Remove="Content\File.spritefont" />
     <None Remove="Content\spiral.mp3" />
   </ItemGroup>
   <ItemGroup>
@@ -25,6 +27,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\GameEngine\GameEngine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Content\NewFolder\" />
   </ItemGroup>
   <Target Name="RestoreDotnetTools" BeforeTargets="Restore">
     <Message Text="Restoring dotnet tools" Importance="High" />

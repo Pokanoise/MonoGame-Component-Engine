@@ -11,7 +11,7 @@ namespace CPI311.GameEngine
         public float AspectRatio { get; set; }
         public float NearPlane   { get; set; }
         public float FarPlane    { get; set; }
-
+        public bool perspective = true;  
         public Transform Transform { get; set; }
 
         private float MinFieldOfView = MathHelper.ToRadians(10);  // Minimum FOV
@@ -38,7 +38,12 @@ namespace CPI311.GameEngine
         }
         public Matrix Projection
         {
-            get { return Matrix.CreatePerspectiveFieldOfView(FieldOfView, AspectRatio, NearPlane, FarPlane); }
+            get 
+            {
+                if (perspective) return Matrix.CreatePerspectiveFieldOfView(FieldOfView, AspectRatio, NearPlane, FarPlane);
+
+                 else return Matrix.CreateOrthographic(ScreenManager.Width, ScreenManager.Height, NearPlane, FarPlane);
+            }
         }
 
         public Matrix View
@@ -57,7 +62,7 @@ namespace CPI311.GameEngine
             FieldOfView = MathHelper.PiOver2;
             AspectRatio = 1.33f;
             NearPlane = 0.1f; 
-            FarPlane = 1000f;
+            FarPlane = 50000f;
 
         }
 

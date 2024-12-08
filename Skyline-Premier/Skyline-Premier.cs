@@ -7,14 +7,13 @@ using System;
 
 using Microsoft.Xna.Framework.Media;
 using Microsoft.Xna.Framework.Audio;
-using System.Xml.Linq;
 
 
 namespace Skyline_Premier
 {
     public class Game1 : Game
     {
-        private GraphicsDeviceManager _graphics;
+        private readonly GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
 
         public class Scene
@@ -33,19 +32,19 @@ namespace Skyline_Premier
         Scene currentScene;
 
         // Scene Transition Stack
-        private Stack<Scene> sceneHistory = new Stack<Scene>();
+        private readonly Stack<Scene> sceneHistory = new Stack<Scene>();
 
         // Buttons
-        Button exitButton, fullScreenButton, playButton, infoButton, pauseButton, returnButton, resumeButton;
+        Button exitButton, fullScreenButton, playButton, infoButton, pauseButton, returnButton, resumeButton, helpButton;
         List<GUIElement> guiElements;
-        private SoundEffect buttonClickSound;
+        private SoundEffect buttonClickSound, click2;
 
-        bool toggleFullScreen = false;
+        //readonly bool toggleFullScreen = false;
         bool inPlay = false;
         bool inPause = false;
 
         // Background Images
-        private Texture2D MainMenuBG, keyControlsBG, pauseBG;
+        private Texture2D MainMenuBG, keyControlsBG, pauseBG, HUD, helpOverlay, cinemaBar;
     
         // Music
         public enum SoundTrack
@@ -68,18 +67,52 @@ namespace Skyline_Premier
         private TimeSpan songIntermission;  // Time between songs (delay)
         private TimeSpan fadeInDuration = TimeSpan.FromSeconds(2);  // Fade-in duration (2 seconds)
         private TimeSpan fadeInProgress;    // Track the fade-in progress
-        private float musicVolume = 0.5f;
+        private float musicVolume = 0.25f;
         private bool isMuted = false;
+        private static bool playerChangedVolume = false;
+
+        private bool toggleHelp = false;
+
 
         //**********************
         Model groundPlane, citizen;
-        Texture2D groundTexture, citizenTexture;
+        Texture2D groundTexture, citizenTexture, citySky;
+        Model car1;
+        Model largeBuildingA, largeBuildingB, largeBuildingC, largeBuildingD;
         //**********************
 
+        // Lighting
+        Light light, _sunLight, _ambientLight;
+        Effect effect;
+
         // Camera Properties
-        Camera camera, worldCamera;
-        Transform cameraTransform, worldCameraTransform;
+        Camera camera1, camera2, camera3, activeCamera;
+        Transform camera1Transform, camera2Transform, camera3Transform;
         int cameraMode = 0;
+
+        public static class CameraStartPos
+        {
+            public const float Camera1X = 0f;
+            public const float Camera1Y = 10000f;
+            public const float Camera1Z = 18000f;
+
+            // Add other camera positions
+            public const float Camera2X = 5000f;
+            public const float Camera2Y = 8000f;
+            public const float Camera2Z = 12000f;
+        }
+
+        // Currency
+        Currency currency = new Currency();
+
+        // City Time
+        CityTime cityTime = new CityTime();
+
+        // Cinema Mode Toggle
+        bool inCinema = false;
+        int frameCounter = 0;
+        int barheight = 0;
+
 
         public Game1()
         {
@@ -92,6 +125,7 @@ namespace Skyline_Premier
 
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
+            _graphics.GraphicsProfile = GraphicsProfile.HiDef;
 
             // First Song
             Random random     = new Random();
@@ -132,6 +166,7 @@ namespace Skyline_Premier
             sceneHistory.Push(currentScene);
 
             buttonClickSound = Content.Load<SoundEffect>("clickSound");
+            click2           = Content.Load<SoundEffect>("click");
 
             // Buttons setup
             playButton = new Button()
@@ -158,7 +193,7 @@ namespace Skyline_Premier
                 Texture = texture,
                 Text = "Exit",
                 Bounds = new Rectangle(793, 635, 333, 83),
-                ClickSound = buttonClickSound
+                //ClickSound = buttonClickSound
             }; exitButton.Action += ExitGame;
 
             returnButton = new Button()
@@ -189,17 +224,30 @@ namespace Skyline_Premier
                 ClickSound = buttonClickSound
             }; resumeButton.Action += Resume;
 
+            helpButton = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(24, 18, 126, 84),  // Different Position
+                ClickSound = click2
+            }; helpButton.Action += Help;
+
             guiElements.Add(playButton);
             guiElements.Add(infoButton);
             guiElements.Add(exitButton);
             guiElements.Add(returnButton);
             guiElements.Add(pauseButton);
             guiElements.Add(resumeButton);
-            
+            guiElements.Add(helpButton);
 
             MainMenuBG    = Content.Load<Texture2D>("Skyline Premier");
-            keyControlsBG = Content.Load<Texture2D>("ControlsPage");
-            pauseBG = Content.Load<Texture2D>("Pause Screen");
+            keyControlsBG = Content.Load<Texture2D>("ControlsPage02");
+            pauseBG       = Content.Load<Texture2D>("Pause Screen");
+            HUD           = Content.Load<Texture2D>("SP_HUD");
+            helpOverlay   = Content.Load<Texture2D>("SP_Help_Overlay");
+            cinemaBar     = Content.Load<Texture2D>("cinemaBar");
+            citySky       = Content.Load<Texture2D>("graycloud_ft");
 
             songs[SoundTrack.LoungingAround]    = Content.Load<Song>("1372124_Lounging-Around");
             songs[SoundTrack.Ruby_no_Kokoro]    = Content.Load<Song>("Ruby no Kokoro");
@@ -223,16 +271,57 @@ namespace Skyline_Premier
             groundTexture = Content.Load<Texture2D>("cityGrass");
 
             // Camera properties
-            cameraTransform = new Transform();
-            camera = new Camera();
-            camera.Transform = cameraTransform;
+            camera1Transform = new Transform();
+            camera1 = new Camera();
+            camera1.Transform = camera1Transform;
+            camera1.Transform.LocalPosition = new Vector3(0, 10000, 18000);
 
-            worldCameraTransform = new Transform();
-            worldCamera = new Camera();
-            worldCamera.Transform = worldCameraTransform;
-            worldCameraTransform.localPosition = new Vector3(0, 30, 0);
+            camera2Transform = new Transform();
+            camera2 = new Camera();
+            camera2.Transform = camera2Transform;
+            camera2.Transform.LocalPosition = new Vector3(-8000, 3000, 5000);
+            camera2.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.Up, MathHelper.ToRadians(-90));
+
+            camera3Transform = new Transform();
+            camera3 = new Camera();
+            camera3.Transform = camera3Transform;
+            camera3.Transform.LocalPosition = new Vector3(-5000, 6000, 0);
+            camera3.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.Down, MathHelper.ToRadians(-270));
 
 
+
+            // Load Lighting
+            Transform lightTransform = new Transform();
+            lightTransform.LocalPosition = Vector3.Backward * 10 + Vector3.Right * 5;
+            light = new Light();
+            light.Transform = lightTransform;
+            light.Transform.LocalScale = new Vector3(5000f, 5000f, 5000f);
+
+            _sunLight = new Light
+            {
+                Ambient = Color.White * 0.2f, // Dim ambient light
+                Diffuse = Color.Yellow,        // Bright diffuse light (sun color)
+                Specular = Color.White         // White specular highlights
+            };
+
+            _ambientLight = new Light
+            {
+                Ambient = Color.White * 0.5f,  // Moderate ambient light
+                Diffuse = Color.White,          // White diffuse light
+                Specular = Color.White          // White specular highlights
+            };
+
+            // Set the current light to _sunLight
+            Light.Current = _sunLight;
+
+
+            // Load Models
+            car1 = Content.Load<Model>("Car_1_1");
+
+            largeBuildingA = Content.Load<Model>("large_buildingA");
+            largeBuildingB = Content.Load<Model>("large_buildingB");
+            largeBuildingC = Content.Load<Model>("large_buildingC");
+            largeBuildingC = Content.Load<Model>("large_buildingD");
         }
 
         protected override void Update(GameTime gameTime)
@@ -242,6 +331,8 @@ namespace Skyline_Premier
             InputManager.Update();
             currentScene.Update();
             ButtonStateManager();
+            cityTime.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            frameCounter++;
 
             // Input Check
 
@@ -260,11 +351,93 @@ namespace Skyline_Premier
             // Play Next Song
             if (InputManager.IsKeyDown(Keys.LeftControl) && InputManager.IsKeyPressed(Keys.N))
                     PlayNextSong();
+            
+            // Pause Game
+            if (InputManager.IsKeyPressed(Keys.Escape)) currentScene = scenes["Pause"];
 
-            if (InputManager.IsKeyPressed(Keys.Escape))
+            // Cinema Mode
+            if (InputManager.IsKeyPressed(Keys.CapsLock)) inCinema = !inCinema;
+
+            // Switch Perspective
+            if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyPressed(Keys.Tab))
+                SwitchPerspective();
+
+            // Reset Perspectve to Default
+            if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyPressed(Keys.R))
+                DefaultView();
+
+            // Zoom Functionality
+            int scrollDelta = InputManager.ScrollWheelDelta;
+            const float zoomSpeed = 0.001f;
+
+            switch (cameraMode)
             {
-                currentScene = scenes["Pause"];
+                case 0: // Default Camera
+                    // Pan Camera (X, Y) axis
+                    if (InputManager.IsKeyDown(Keys.W))
+                        camera1.Transform.LocalPosition += new Vector3(0, 10000 * Time.ElapsedGameTime, 0);
+                    if (InputManager.IsKeyDown(Keys.S))
+                        camera1.Transform.LocalPosition += new Vector3(0, -10000 * Time.ElapsedGameTime, 0);
+                    if (InputManager.IsKeyDown(Keys.A))
+                        camera1.Transform.LocalPosition += new Vector3(-10000 * Time.ElapsedGameTime, 0, 0);
+                    if (InputManager.IsKeyDown(Keys.D))
+                        camera1.Transform.LocalPosition += new Vector3(10000 * Time.ElapsedGameTime, 0, 0);
+                    // Rotate Camera
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Up))
+                        camera1Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Right, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Down))
+                        camera1Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Left, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Left))
+                        camera1Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Up, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Right))
+                        camera1Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Down, Time.ElapsedGameTime);
+                    camera1.UpdateFieldOfView(scrollDelta * zoomSpeed);
+                    break;
+                case 1: // 2nd Camera
+                    // Pan Camera (X, Y) axis
+                    if (InputManager.IsKeyDown(Keys.W))
+                        camera2.Transform.LocalPosition += new Vector3(0, 10000 * Time.ElapsedGameTime, 0);
+                    if (InputManager.IsKeyDown(Keys.S))
+                        camera2.Transform.LocalPosition += new Vector3(0, -10000 * Time.ElapsedGameTime, 0);
+                    if (InputManager.IsKeyDown(Keys.A))
+                        camera2.Transform.LocalPosition += new Vector3(-10000 * Time.ElapsedGameTime, 0, 0);
+                    if (InputManager.IsKeyDown(Keys.D))
+                        camera2.Transform.LocalPosition += new Vector3(10000 * Time.ElapsedGameTime, 0, 0);
+                    // Rotate Camera
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Up))
+                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Right, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Down))
+                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Left, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Left))
+                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Up, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Right))
+                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Down, Time.ElapsedGameTime);
+                    camera2.UpdateFieldOfView(scrollDelta * zoomSpeed);
+                    break;
+                case 2: // 3rd Camera
+                    // Pan Camera (X, Y) axis
+                    if (InputManager.IsKeyDown(Keys.W))
+                        camera3.Transform.LocalPosition += new Vector3(0, 10000 * Time.ElapsedGameTime, 0);
+                    if (InputManager.IsKeyDown(Keys.S))
+                        camera3.Transform.LocalPosition += new Vector3(0, -10000 * Time.ElapsedGameTime, 0);
+                    if (InputManager.IsKeyDown(Keys.A))
+                        camera3.Transform.LocalPosition += new Vector3(-10000 * Time.ElapsedGameTime, 0, 0);
+                    if (InputManager.IsKeyDown(Keys.D))
+                        camera3.Transform.LocalPosition += new Vector3(10000 * Time.ElapsedGameTime, 0, 0);
+                    // Rotate Camera
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Up))
+                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Right, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Down))
+                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Left, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Left))
+                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Up, Time.ElapsedGameTime);
+                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Right))
+                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Down, Time.ElapsedGameTime);
+                    camera3.UpdateFieldOfView(scrollDelta * zoomSpeed);
+                    break;
             }
+
+
 
 
             // Media Player State
@@ -325,28 +498,89 @@ namespace Skyline_Premier
         {
             foreach (GUIElement element in guiElements)
                 element.Update();
-            
-            
+
+            //if (!playerChangedVolume) MediaPlayer.Volume = 0.15f;
         }
 
         void PlayDraw()
-        {
-            // Begin drawing with the SpriteBatch
-            _spriteBatch.Begin();
+        { 
+                activeCamera = getActiveCamera();
+                
+                // Begin drawing the skybox image
+                _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque); // Opaque blending for the skybox
+                _spriteBatch.Draw(citySky,
+                                  new Rectangle(0, 0, _graphics.PreferredBackBufferWidth, _graphics.PreferredBackBufferHeight),
+                                  Color.White);
+                _spriteBatch.End();
 
-            // Rotate Plane
-            Quaternion groundPlaneRotation = Quaternion.CreateFromAxisAngle(Vector3.Left, MathHelper.PiOver2);
+                // Begin drawing with the SpriteBatch
+                _spriteBatch.Begin();
 
-            Vector3 groundRotationAxis = Vector3.Left; // Z-axis
+                // Draw Ground Plane
+                Vector3 groundRotationAxis = Vector3.Left; // Z-axis
+                float groundRotationAngleZ = MathHelper.ToRadians(90); // Example: 45-degree rotation on the Z-axis
+                DrawModel(groundPlane, new Vector3(0, -40, 0), 500f, groundRotationAngleZ, groundRotationAxis, activeCamera, groundTexture);
 
-            // Define the rotation angle (in radians)
-            float groundRotationAngleZ = MathHelper.ToRadians(90); // Example: 45-degree rotation on the Z-axis
+                // Draw HUD while not in Cinema Mode
+                if (!inCinema)
+                {
+                    barheight = 0;
+                    // Draw HUD
+                    _spriteBatch.Draw(HUD, new Rectangle(0, 0, _graphics.PreferredBackBufferWidth, 130), Color.White);
 
-            // Draw the ground plane with rotation along the Z-axis
-            DrawModel(groundPlane, new Vector3(0, -40, 0), 100f, groundRotationAngleZ, groundRotationAxis, worldCamera, groundTexture);
+                    // Money
+                    _spriteBatch.DrawString(font, currency.GetBalance().ToString("N0"), new Vector2(1675, 48), Color.AntiqueWhite, 0f, Vector2.Zero, 2.5f, SpriteEffects.None, 0f);
 
-            // End drawing with the SpriteBatch
-            _spriteBatch.End();
+                    // Score
+
+                    // Week, Day, Hour
+                    _spriteBatch.DrawString(font, cityTime.GetWeek().ToString("N0"), new Vector2(570 - 280, 22), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
+                    _spriteBatch.DrawString(font, cityTime.GetDay().ToString("N0"), new Vector2(570 - 150, 22), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
+                    _spriteBatch.DrawString(font, cityTime.GetHour().ToString("N0"), new Vector2(570, 22), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
+                    _spriteBatch.DrawString(font, cityTime.GetAMPM().ToString(), new Vector2(599, 22), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
+
+                    // Level
+
+                    // Draw Help Overlay
+                    if (toggleHelp) _spriteBatch.Draw(helpOverlay, new Rectangle(443, 150, 1091, 864), Color.White);
+
+                    helpButton.isActive = true;
+
+                }
+
+                if (inCinema)
+                {
+                    helpButton.isActive = false;
+
+                    if (frameCounter % 1 == 0) barheight+=4;
+                    if (barheight >= 128) barheight = 128;
+
+                    // Draw top and bottom bar
+                    _spriteBatch.Draw(cinemaBar, new Rectangle(0, 0, _graphics.PreferredBackBufferWidth, barheight), Color.White); 
+                    _spriteBatch.Draw(cinemaBar, new Rectangle(0, _graphics.PreferredBackBufferHeight - barheight, _graphics.PreferredBackBufferWidth, barheight), Color.White);
+
+                    // Camera Modes
+                    
+                    getActiveCamera();
+                    activeCamera = camera1;
+                    activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 8), 0, 0);
+                    
+                    if (frameCounter % (60 * 5) == 0) SwitchPerspective();
+
+                    activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 8), 0, 0);
+
+
+            }   
+
+            // Draw Car
+            //DrawModel(car1, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, null);
+
+            // Draw Buildings
+            DrawModel(largeBuildingA, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, texture);
+
+                _spriteBatch.End();
+
+
         }
 
         void PlayMode(GUIElement element)
@@ -354,7 +588,6 @@ namespace Skyline_Premier
             currentScene = scenes["PlayMode"];
             sceneHistory.Push(currentScene);
             inPlay = !inPlay;
-            MediaPlayer.Volume = 0.2f;
         }
 
         void Pause(GUIElement element)
@@ -364,13 +597,11 @@ namespace Skyline_Premier
             inPause = true;
 
         }
-
         void PauseUpdate()
         {
             foreach (var element in guiElements)
                 element.Update();
         }
-
         void PauseDraw() 
         {
             _spriteBatch.Begin();
@@ -383,10 +614,7 @@ namespace Skyline_Premier
         {
             foreach (var element in guiElements)
                 element.Update();
-
-
         }
-
         void InfoDraw()
         {
             _spriteBatch.Begin();
@@ -395,7 +623,6 @@ namespace Skyline_Premier
 
             _spriteBatch.End();
         }
-
         void DisplayControls(GUIElement element)
         {
             currentScene = scenes["Info"];
@@ -403,8 +630,6 @@ namespace Skyline_Premier
             // Push the current scene "Info" onto the stack
             sceneHistory.Push(currentScene);
         }
-
-
         void ReturnToScene(GUIElement element)
         {
             // Check if there are any scenes in the stack
@@ -414,15 +639,15 @@ namespace Skyline_Premier
                 currentScene = sceneHistory.Peek();
             }
         }
-
         void Resume(GUIElement element)
         {
             // Check if there are any scenes in the stack
             currentScene = scenes["PlayMode"];
-
         }
-
-
+        void Help(GUIElement element)
+        {
+            toggleHelp = !toggleHelp;
+        }
 
         void ExitGame(GUIElement element)
         {
@@ -446,6 +671,7 @@ namespace Skyline_Premier
             fadeInProgress = TimeSpan.Zero;
             MediaPlayer.Volume = 0;  // Start with volume at 0
         }
+
         private void ToggleMute()
         {
             if (isMuted) MediaPlayer.Volume = musicVolume;
@@ -460,14 +686,48 @@ namespace Skyline_Premier
             isMuted = !isMuted;
         }
 
-        private void VolumeUp()
+        private static void VolumeUp()
         {
+            playerChangedVolume = true;
             MediaPlayer.Volume += 0.1f;
         }
 
-        private void VolumeDown()
+        private static void VolumeDown()
         {
+            playerChangedVolume = true;
             MediaPlayer.Volume -= 0.1f;
+        }
+
+        void toggleCinema()
+        {
+            inCinema = !inCinema;
+        }
+        void SwitchPerspective()
+        {
+            cameraMode++;
+            cameraMode %= 3;
+        }
+
+        void DefaultView()
+        {
+            cameraMode = 0;
+            activeCamera.Transform.LocalRotation = Quaternion.Identity;
+            activeCamera.Transform.LocalPosition = new Vector3(CameraStartPos.Camera1X, CameraStartPos.Camera1Y, CameraStartPos.Camera1Z);
+        }
+
+        Camera getActiveCamera()
+        {
+            switch (cameraMode)
+            {
+                case 0:
+                    return camera1;
+                case 1:
+                    return camera2;
+                case 2:
+                    return camera3;
+            }
+
+            return null;
         }
 
         void DrawModel(Model model, Vector3 position, float scale, float rotationAngle, Vector3 rotationAxis, Camera activeCamera, Texture2D texture)
@@ -487,7 +747,7 @@ namespace Skyline_Premier
                     meshEffect.DiffuseColor = Light.Current.Diffuse.ToVector3();
                     meshEffect.AmbientLightColor = Light.Current.Ambient.ToVector3();
                     meshEffect.SpecularColor = Light.Current.Specular.ToVector3();
-                    meshEffect.SpecularPower = 32;
+                    meshEffect.SpecularPower = 60;
 
                     meshEffect.World = worldMatrix;
                     meshEffect.View = activeCamera.View;
@@ -520,14 +780,19 @@ namespace Skyline_Premier
                     infoButton.isActive = true;
                     exitButton.isActive = true;
 
+                    helpButton.isActive   = false;
                     returnButton.isActive = false;
                     resumeButton.isActive = false;
                     break;
 
                 case "PlayMode":
                     // Handle button state for PlayMode scene
+
+                    helpButton.isActive = true;
+
                     pauseButton.isActive = false;
 
+                    playButton.isActive   = false;
                     returnButton.isActive = false;
                     resumeButton.isActive = false;
                     exitButton.isActive   = false;
@@ -540,6 +805,7 @@ namespace Skyline_Premier
                     infoButton.isActive   = true;
                     exitButton.isActive   = true;
 
+                    helpButton.isActive   = false;
                     playButton.isActive   = false;
                     pauseButton.isActive  = false;
                     returnButton.isActive = false;
@@ -550,6 +816,7 @@ namespace Skyline_Premier
                     // Handle button state for Info scene
                     returnButton.isActive = true;
 
+                    helpButton.isActive   = false;
                     playButton.isActive   = false;
                     infoButton.isActive   = false;
                     exitButton.isActive   = false;
@@ -558,6 +825,7 @@ namespace Skyline_Premier
 
                 default:
                     // Set all button states to false
+                    helpButton.isActive   = false;
                     resumeButton.isActive = false;
                     infoButton.isActive   = false;
                     exitButton.isActive   = false; 
