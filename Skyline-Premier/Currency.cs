@@ -2,7 +2,7 @@
 using CPI311.GameEngine;
 internal class Currency
 {
-    public int CurrentBalance { get; private set; }
+    public int CurrentBalance { get; set; }
 
     public Currency()
     {

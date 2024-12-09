@@ -7,6 +7,9 @@ using System;
 
 using Microsoft.Xna.Framework.Media;
 using Microsoft.Xna.Framework.Audio;
+using System.Reflection;
+using Microsoft.Xna.Framework.Content;
+using System.Reflection.Metadata;
 
 
 namespace Skyline_Premier
@@ -34,17 +37,25 @@ namespace Skyline_Premier
         // Scene Transition Stack
         private readonly Stack<Scene> sceneHistory = new Stack<Scene>();
 
-        // Buttons
-        Button exitButton, fullScreenButton, playButton, infoButton, pauseButton, returnButton, resumeButton, helpButton;
+        // ***** Buttons **************************
+        Button exitButton, fullScreenButton, playButton, infoButton, 
+               pauseButton, returnButton, resumeButton, helpButton,
+
+               buildingButton, cycleList,
+               smallA, smallB, smallC, smallD, largeA, largeB, largeC, largeD;
+
         List<GUIElement> guiElements;
         private SoundEffect buttonClickSound, click2;
+        int listMode = 0;
+        // ***************************************
 
         //readonly bool toggleFullScreen = false;
         bool inPlay = false;
         bool inPause = false;
 
         // Background Images
-        private Texture2D MainMenuBG, keyControlsBG, pauseBG, HUD, helpOverlay, cinemaBar;
+        private Texture2D MainMenuBG, keyControlsBG, pauseBG, HUD, 
+                          helpOverlay, cinemaBar, buildButton, smallBuildList, largeBuildList;
     
         // Music
         public enum SoundTrack
@@ -73,12 +84,14 @@ namespace Skyline_Premier
 
         private bool toggleHelp = false;
 
-
         //**********************
         Model groundPlane, citizen;
         Texture2D groundTexture, citizenTexture, citySky;
         Model car1;
-        Model largeBuildingA, largeBuildingB, largeBuildingC, largeBuildingD;
+        Model smallBuildingA, smallBuildingB, smallBuildingC, smallBuildingD, 
+              largeBuildingA, largeBuildingB, largeBuildingC, largeBuildingD;
+
+        List<GameObject> buildings = new List<GameObject>();
         //**********************
 
         // Lighting
@@ -86,8 +99,8 @@ namespace Skyline_Premier
         Effect effect;
 
         // Camera Properties
-        Camera camera1, camera2, camera3, activeCamera;
-        Transform camera1Transform, camera2Transform, camera3Transform;
+        Camera camera1, camera2, camera3, activeCamera, cinemaCamera;
+        Transform camera1Transform, camera2Transform, camera3Transform, cinemaCameraTransform;
         int cameraMode = 0;
 
         public static class CameraStartPos
@@ -108,11 +121,16 @@ namespace Skyline_Premier
         // City Time
         CityTime cityTime = new CityTime();
 
+        // Building
+        Building building = new Building();
+
         // Cinema Mode Toggle
         bool inCinema = false;
         int frameCounter = 0;
         int barheight = 0;
 
+        // Building
+        bool inBuildingMode = false;
 
         public Game1()
         {
@@ -233,6 +251,96 @@ namespace Skyline_Premier
                 ClickSound = click2
             }; helpButton.Action += Help;
 
+            buildingButton = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 861, 215, 110),
+                ClickSound = click2
+            }; buildingButton.Action += BuildingMode;
+
+            cycleList = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1762, 190, 65, 624),  
+                ClickSound = click2
+            }; cycleList.Action += cycleBuildingList;
+
+            smallA = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 190, 215, 110),
+                ClickSound = click2
+            }; smallA.Action += PurchaseSmallA;
+
+            smallB = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 361, 215, 110),
+                ClickSound = click2
+            }; smallB.Action += PurchaseSmallB;
+
+            smallC = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 532, 215, 110),
+                ClickSound = click2
+            }; smallC.Action += PurchaseSmallC;
+
+            smallD = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 703, 215, 110),
+                ClickSound = click2
+            }; smallD.Action += PurchaseSmallD;
+
+            largeA = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 190, 215, 110),
+                ClickSound = click2
+            }; largeA.Action += PurchaseLargeA;
+
+            largeB = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 361, 215, 110),
+                ClickSound = click2
+            }; largeB.Action += PurchaseLargeB;
+
+            largeC = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 532, 215, 110),
+                ClickSound = click2
+            }; largeC.Action += PurchaseLargeC;
+
+            largeD = new Button()
+            {
+                isActive = false,
+                Texture = texture,
+                Text = "",
+                Bounds = new Rectangle(1530, 703, 215, 110),
+                ClickSound = click2
+            }; largeD.Action += PurchaseLargeD;
+
             guiElements.Add(playButton);
             guiElements.Add(infoButton);
             guiElements.Add(exitButton);
@@ -241,6 +349,19 @@ namespace Skyline_Premier
             guiElements.Add(resumeButton);
             guiElements.Add(helpButton);
 
+            guiElements.Add(buildingButton);
+            guiElements.Add(cycleList);
+
+            guiElements.Add(smallA);
+            guiElements.Add(smallB);
+            guiElements.Add(smallC);
+            guiElements.Add(smallD);
+
+            guiElements.Add(largeA);
+            guiElements.Add(largeB);
+            guiElements.Add(largeC);
+            guiElements.Add(largeD);
+
             MainMenuBG    = Content.Load<Texture2D>("Skyline Premier");
             keyControlsBG = Content.Load<Texture2D>("ControlsPage02");
             pauseBG       = Content.Load<Texture2D>("Pause Screen");
@@ -248,6 +369,11 @@ namespace Skyline_Premier
             helpOverlay   = Content.Load<Texture2D>("SP_Help_Overlay");
             cinemaBar     = Content.Load<Texture2D>("cinemaBar");
             citySky       = Content.Load<Texture2D>("graycloud_ft");
+
+            buildButton    = Content.Load<Texture2D>("Building Button");
+            smallBuildList = Content.Load<Texture2D>("Small Building List");
+            largeBuildList = Content.Load<Texture2D>("Large Building List");
+
 
             songs[SoundTrack.LoungingAround]    = Content.Load<Song>("1372124_Lounging-Around");
             songs[SoundTrack.Ruby_no_Kokoro]    = Content.Load<Song>("Ruby no Kokoro");
@@ -288,6 +414,11 @@ namespace Skyline_Premier
             camera3.Transform.LocalPosition = new Vector3(-5000, 6000, 0);
             camera3.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.Down, MathHelper.ToRadians(-270));
 
+            cinemaCameraTransform = new Transform();
+            cinemaCamera = new Camera();
+            cinemaCamera.Transform = cinemaCameraTransform;
+            cinemaCameraTransform.localPosition = new Vector3(0, 10000, 18000);
+
 
 
             // Load Lighting
@@ -296,6 +427,7 @@ namespace Skyline_Premier
             light = new Light();
             light.Transform = lightTransform;
             light.Transform.LocalScale = new Vector3(5000f, 5000f, 5000f);
+            effect = Content.Load<Effect>("SimpleShading");
 
             _sunLight = new Light
             {
@@ -438,8 +570,6 @@ namespace Skyline_Premier
             }
 
 
-
-
             // Media Player State
             if (MediaPlayer.State == MediaState.Stopped)
             {
@@ -499,12 +629,15 @@ namespace Skyline_Premier
             foreach (GUIElement element in guiElements)
                 element.Update();
 
-            //if (!playerChangedVolume) MediaPlayer.Volume = 0.15f;
+            // Building Controls
+            
+
         }
 
         void PlayDraw()
         { 
                 activeCamera = getActiveCamera();
+                cycleList.isActive = false;
                 
                 // Begin drawing the skybox image
                 _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque); // Opaque blending for the skybox
@@ -521,12 +654,23 @@ namespace Skyline_Premier
                 float groundRotationAngleZ = MathHelper.ToRadians(90); // Example: 45-degree rotation on the Z-axis
                 DrawModel(groundPlane, new Vector3(0, -40, 0), 500f, groundRotationAngleZ, groundRotationAxis, activeCamera, groundTexture);
 
-                // Draw HUD while not in Cinema Mode
-                if (!inCinema)
+            
+                foreach (GameObject building in buildings)
+                {
+                    building.Draw();
+                }
+
+
+                    DrawModel(largeBuildingB, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, texture);
+
+            // Draw HUD while not in Cinema Mode
+            if (!inCinema)
                 {
                     barheight = 0;
+
                     // Draw HUD
                     _spriteBatch.Draw(HUD, new Rectangle(0, 0, _graphics.PreferredBackBufferWidth, 130), Color.White);
+                    _spriteBatch.Draw(buildButton, new Rectangle(1530, 862, 215, 110), Color.White);
 
                     // Money
                     _spriteBatch.DrawString(font, currency.GetBalance().ToString("N0"), new Vector2(1675, 48), Color.AntiqueWhite, 0f, Vector2.Zero, 2.5f, SpriteEffects.None, 0f);
@@ -546,9 +690,46 @@ namespace Skyline_Premier
 
                     helpButton.isActive = true;
 
-                }
+                if (inBuildingMode)
+                {
+                    cycleList.isActive = true;
+                  
+                    switch (listMode)
+                    {
+                        case 0:
+                            _spriteBatch.Draw(smallBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
 
-                if (inCinema)
+                            smallA.isActive = true;
+                            smallB.isActive = true;
+                            smallC.isActive = true;
+                            smallD.isActive = true;
+
+                            largeA.isActive = false;
+                            largeB.isActive = false;
+                            largeC.isActive = false;
+                            largeD.isActive = false;
+
+                            break;
+                        case 1:
+                            _spriteBatch.Draw(largeBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
+
+                            largeA.isActive = true;
+                            largeB.isActive = true;
+                            largeC.isActive = true;
+                            largeD.isActive = true;
+
+                            smallA.isActive = false;
+                            smallB.isActive = false;
+                            smallC.isActive = false;
+                            smallD.isActive = false;
+
+                            break;
+
+                    }      
+                }
+            }
+
+            if (inCinema)
                 {
                     helpButton.isActive = false;
 
@@ -567,7 +748,7 @@ namespace Skyline_Premier
                     
                     if (frameCounter % (60 * 5) == 0) SwitchPerspective();
 
-                    activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 8), 0, 0);
+                    activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 4), 0, -(frameCounter / 4));
 
 
             }   
@@ -576,9 +757,10 @@ namespace Skyline_Premier
             //DrawModel(car1, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, null);
 
             // Draw Buildings
-            DrawModel(largeBuildingA, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, texture);
+            //DrawModel(largeBuildingA, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, texture);
+            
 
-                _spriteBatch.End();
+            _spriteBatch.End();
 
 
         }
@@ -648,12 +830,19 @@ namespace Skyline_Premier
         {
             toggleHelp = !toggleHelp;
         }
-
+        void BuildingMode(GUIElement element)
+        {
+            inBuildingMode = !inBuildingMode;
+        }
+        void cycleBuildingList(GUIElement element)
+        {
+            listMode++;
+            listMode %= 2;
+        }
         void ExitGame(GUIElement element)
         {
             Exit();
         }
-
         private void PlayNextSong()
         {
             Array soundTracks = Enum.GetValues(typeof(SoundTrack));
@@ -730,6 +919,14 @@ namespace Skyline_Premier
             return null;
         }
 
+        void addBuilding(Model model, Transform objTransform, Camera activeCamera, ContentManager content, GraphicsDevice graphicsDevice, String filename, float shininess, Texture2D texture)
+        {
+            GameObject newBuilding = new GameObject();
+            buildings.Add(newBuilding);
+            newBuilding.Add<Renderer>(new Renderer(model, objTransform, activeCamera, content, graphicsDevice, light, 1,
+                        filename, 20f, texture));
+        }
+
         void DrawModel(Model model, Vector3 position, float scale, float rotationAngle, Vector3 rotationAxis, Camera activeCamera, Texture2D texture)
         {
             Matrix scaleMatrix = Matrix.CreateScale(scale);
@@ -755,6 +952,8 @@ namespace Skyline_Premier
 
                     meshEffect.TextureEnabled = true;
                     meshEffect.Texture = texture; // Assign the texture to the mesh
+
+                    
                 }
                 mesh.Draw();
             }
@@ -780,18 +979,19 @@ namespace Skyline_Premier
                     infoButton.isActive = true;
                     exitButton.isActive = true;
 
-                    helpButton.isActive   = false;
-                    returnButton.isActive = false;
-                    resumeButton.isActive = false;
+                    buildingButton.isActive = false;
+                    helpButton.isActive     = false;
+                    returnButton.isActive   = false;
+                    resumeButton.isActive   = false;
                     break;
 
                 case "PlayMode":
                     // Handle button state for PlayMode scene
 
-                    helpButton.isActive = true;
+                    buildingButton.isActive = true;
+                    helpButton.isActive     = true;
 
-                    pauseButton.isActive = false;
-
+                    pauseButton.isActive  = false;
                     playButton.isActive   = false;
                     returnButton.isActive = false;
                     resumeButton.isActive = false;
@@ -834,6 +1034,45 @@ namespace Skyline_Premier
                     returnButton.isActive = false;
                     break;
             }
+        }
+
+        // Purchase Buildings
+        public void PurchaseSmallA(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.small_A);
+        }
+
+        public void PurchaseSmallB(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.small_B);
+        }
+
+        public void PurchaseSmallC(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.small_C);
+        }
+        public void PurchaseSmallD(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.small_D);
+        }
+
+        public void PurchaseLargeA(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.large_A);
+        }
+
+        public void PurchaseLargeB(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.large_B);
+        }
+
+        public void PurchaseLargeC(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.large_C);
+        }
+        public void PurchaseLargeD(GUIElement element)
+        {
+            currency.Spend((int)Building.BuildingPrice.large_D);
         }
     }
 }
