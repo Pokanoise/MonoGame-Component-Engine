@@ -29,5 +29,29 @@ internal class Building : GameObject
         large_C = 7750,
         large_D = 10500
     }
+
+    public enum BuildingRevenue
+    {
+        small_A = 25,
+        small_B = 70,
+        small_C = 150,
+        small_D = 305,
+        large_A = 700,
+        large_B = 1400,
+        large_C = 2700,
+        large_D = 4350
+    }
+
+    public enum BuildingHappiness
+    {
+        small_A = 30,
+        small_B = 80,
+        small_C = 150,
+        small_D = 305,
+        large_A = -20,
+        large_B = -15,
+        large_C = 10,
+        large_D = 200
+    }
 }
 

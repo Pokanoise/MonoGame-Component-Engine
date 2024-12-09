@@ -450,6 +450,11 @@ namespace Skyline_Premier
             // Load Models
             car1 = Content.Load<Model>("Car_1_1");
 
+            smallBuildingA = Content.Load<Model>("small_buildingA");
+            smallBuildingB = Content.Load<Model>("small_buildingB");
+            smallBuildingC = Content.Load<Model>("small_buildingC");
+            smallBuildingD = Content.Load<Model>("small_buildingD");
+
             largeBuildingA = Content.Load<Model>("large_buildingA");
             largeBuildingB = Content.Load<Model>("large_buildingB");
             largeBuildingC = Content.Load<Model>("large_buildingC");
@@ -661,7 +666,7 @@ namespace Skyline_Premier
                 }
 
 
-                    DrawModel(largeBuildingB, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, texture);
+                    //DrawModel(largeBuildingB, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, texture);
 
             // Draw HUD while not in Cinema Mode
             if (!inCinema)
@@ -708,7 +713,6 @@ namespace Skyline_Premier
                             largeB.isActive = false;
                             largeC.isActive = false;
                             largeD.isActive = false;
-
                             break;
                         case 1:
                             _spriteBatch.Draw(largeBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
@@ -722,9 +726,7 @@ namespace Skyline_Premier
                             smallB.isActive = false;
                             smallC.isActive = false;
                             smallD.isActive = false;
-
                             break;
-
                     }      
                 }
             }
@@ -1036,15 +1038,90 @@ namespace Skyline_Premier
             }
         }
 
-        // Purchase Buildings
+        private int smallBuildingOffsetIndex = 0; 
+        private Vector3 offsetStep = new Vector3(1250, 0, 0); // Offset for each new building
+        private int ownSmallA, ownSmallB, ownSmallC, ownSmallD,
+                    ownLargeA, ownLargeB, ownLargeC, ownLargeD;
+
         public void PurchaseSmallA(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.small_A);
+            Vector3 initialPosition = new Vector3(-7000, 0, -5000);
+
+            if (currency.Spend((int)Building.BuildingPrice.small_A))
+            {
+                // Deduct currency
+                currency.Spend((int)Building.BuildingPrice.small_A);
+
+                // Create a new building object
+                GameObject smallBuilding_A = new GameObject();
+
+                // Calculate new position using offset
+                Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
+                smallBuilding_A.Transform.Position = initialPosition + positionOffset;
+                smallBuilding_A.Transform.LocalScale = new Vector3(100f, 100f, 100f);
+
+                // Create and add a Renderer component
+                Renderer smallBuildingRenderer = new Renderer(
+                    objModel: smallBuildingA,
+                    objTransform: smallBuilding_A.Transform,
+                    camera: activeCamera,
+                    content: Content,
+                    graphicsDevice: GraphicsDevice,
+                    light: light,
+                    currentTechnique: 0,
+                    filename: null,
+                    shininess: 0.5f,
+                    texture: texture
+                );
+                smallBuilding_A.Add(smallBuildingRenderer);
+
+                // Add the new building to the list
+                buildings.Add(smallBuilding_A);
+
+                // Increment the offset index for the next building
+                smallBuildingOffsetIndex++;
+                ownLargeA++;
+            }
         }
 
         public void PurchaseSmallB(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.small_B);
+            Vector3 initialPosition = new Vector3(-7000, 0, -2000);
+
+            if (currency.Spend((int)Building.BuildingPrice.small_B))
+            {
+                // Deduct currency
+                currency.Spend((int)Building.BuildingPrice.small_B);
+
+                // Create a new building object
+                GameObject smallBuilding_B = new GameObject();
+
+                // Calculate new position using offset
+                Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
+                smallBuilding_B.Transform.Position = initialPosition + positionOffset;
+                smallBuilding_B.Transform.LocalScale = new Vector3(150f, 150f, 150f);
+
+                // Create and add a Renderer component
+                Renderer smallBuildingRenderer = new Renderer(
+                    objModel: smallBuildingB,
+                    objTransform: smallBuilding_B.Transform,
+                    camera: activeCamera,
+                    content: Content,
+                    graphicsDevice: GraphicsDevice,
+                    light: light,
+                    currentTechnique: 0,
+                    filename: null,
+                    shininess: 0.5f,
+                    texture: texture
+                );
+                smallBuilding_B.Add(smallBuildingRenderer);
+
+                // Add the new building to the list
+                buildings.Add(smallBuilding_B);
+
+                // Increment the offset index for the next building
+                smallBuildingOffsetIndex++;
+            }
         }
 
         public void PurchaseSmallC(GUIElement element)
