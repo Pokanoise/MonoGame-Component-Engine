@@ -13,7 +13,7 @@ internal class CityTime
 
     public CityTime()
     {
-        this.timeMultiplier = 6000f; 
+        this.timeMultiplier = 3800f; 
         this.elapsedRealTime = 0.0f;
         this.Hours = 0;
         this.Days = 0;

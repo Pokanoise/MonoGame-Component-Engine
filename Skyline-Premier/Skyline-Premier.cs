@@ -11,6 +11,9 @@ using System.Reflection;
 using Microsoft.Xna.Framework.Content;
 using System.Reflection.Metadata;
 using System.Linq;
+using System.Collections.Immutable;
+using System.IO;
+using SharpDX.DirectWrite;
 
 
 namespace Skyline_Premier
@@ -133,6 +136,21 @@ namespace Skyline_Premier
         // Building
         bool inBuildingMode = false;
 
+        // ******** ASTAR SEARCH  *********************************
+        Model pedestrian;
+        AStarSearch search;
+        List<Vector3> path;
+        int size = 2000;
+        Random random = new Random();
+
+        int currentPathIndex = 0;
+        bool isMovingForward = true;
+        float pedestrianSpeed = 50f;
+        float progress = 0f;
+        Transform pedestrianTransform;
+        // ********************************************************
+
+
         public Game1()
         {
             _graphics = new GraphicsDeviceManager(this)
@@ -164,6 +182,8 @@ namespace Skyline_Premier
             guiElements = new List<GUIElement>();
 
             songs = new Dictionary<SoundTrack, Song>();
+
+     
 
             base.Initialize();
         }
@@ -401,7 +421,7 @@ namespace Skyline_Premier
             camera1Transform = new Transform();
             camera1 = new Camera();
             camera1.Transform = camera1Transform;
-            camera1.Transform.LocalPosition = new Vector3(0, 10000, 18000);
+            camera1.Transform.LocalPosition = new Vector3(0, 14000, 35000);
 
             camera2Transform = new Transform();
             camera2 = new Camera();
@@ -459,7 +479,9 @@ namespace Skyline_Premier
             largeBuildingA = Content.Load<Model>("large_buildingA");
             largeBuildingB = Content.Load<Model>("large_buildingB");
             largeBuildingC = Content.Load<Model>("large_buildingC");
-            largeBuildingC = Content.Load<Model>("large_buildingD");
+            largeBuildingD = Content.Load<Model>("large_buildingD");
+
+            // Load Pedestrian
         }
 
         protected override void Update(GameTime gameTime)
@@ -638,43 +660,7 @@ namespace Skyline_Premier
             // Call the Revenue and Matainence Managers
             RevenueManager();
             MaintenanceManager();
-
-            // Loop through the list and count instances
-            for (int i = 0; i < buildings.Count; i++)
-            {
-                Building building = buildings[i] as Building; // Cast to Building if necessary
-
-                if (building != null) // Check if it's a valid building object
-                {
-                    switch (building.Name)
-                    {
-                        case "SmallBuildingA":
-                            smallBuildingACount++;
-                            break;
-                        case "SmallBuildingB":
-                            smallBuildingBCount++;
-                            break;
-                        case "SmallBuildingC":
-                            smallBuildingCCount++;
-                            break;
-                        case "SmallBuildingD":
-                            smallBuildingDCount++;
-                            break;
-                        case "LargeBuildingA":
-                            largeBuildingACount++;
-                            break;
-                        case "LargeBuildingB":
-                            largeBuildingBCount++;
-                            break;
-                        case "LargeBuildingC":
-                            largeBuildingCCount++;
-                            break;
-                        case "LargeBuildingD":
-                            largeBuildingDCount++;
-                            break;
-                    }
-                }
-            }
+            LevelManager();
 
 
         }
@@ -693,11 +679,14 @@ namespace Skyline_Premier
 
                 // Begin drawing with the SpriteBatch
                 _spriteBatch.Begin();
+            
 
+
+                  GraphicsDevice.DepthStencilState = DepthStencilState.Default;
                 // Draw Ground Plane
                 Vector3 groundRotationAxis = Vector3.Left; // Z-axis
                 float groundRotationAngleZ = MathHelper.ToRadians(90); // Example: 45-degree rotation on the Z-axis
-                DrawModel(groundPlane, new Vector3(0, -40, 0), 500f, groundRotationAngleZ, groundRotationAxis, activeCamera, groundTexture);
+                DrawModel(groundPlane, new Vector3(0, 0, -20000), 2200f, groundRotationAngleZ, groundRotationAxis, activeCamera, groundTexture);
 
             
                 foreach (Building building in buildings)
@@ -729,6 +718,7 @@ namespace Skyline_Premier
                     _spriteBatch.DrawString(font, cityTime.GetAMPM().ToString(), new Vector2(599, 22), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
 
                     // Level
+                    _spriteBatch.DrawString(font, LevelManager().ToString(), new Vector2(570 - 280, 74), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
 
                     // Draw Help Overlay
                     if (toggleHelp) _spriteBatch.Draw(helpOverlay, new Rectangle(443, 150, 1091, 864), Color.White);
@@ -754,7 +744,10 @@ namespace Skyline_Premier
                             largeC.isActive = false;
                             largeD.isActive = false;
 
-                            _spriteBatch.DrawString(font, smallBuildingACount.ToString(), new Vector2(1500, 330), Color.AliceBlue);
+                            _spriteBatch.DrawString(font, "x " + smallBuildingACount.ToString(), new Vector2(1700, 265), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                            _spriteBatch.DrawString(font, "x " + smallBuildingBCount.ToString(), new Vector2(1700, 265 + 170), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                            _spriteBatch.DrawString(font, "x " + smallBuildingCCount.ToString(), new Vector2(1700, 265 + (170 * 2)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                            _spriteBatch.DrawString(font, "x " + smallBuildingDCount.ToString(), new Vector2(1700, 265 + (170 * 3)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
                             break;
                         case 1:
                             _spriteBatch.Draw(largeBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
@@ -768,34 +761,47 @@ namespace Skyline_Premier
                             smallB.isActive = false;
                             smallC.isActive = false;
                             smallD.isActive = false;
+
+                            _spriteBatch.DrawString(font, "x " + largeBuildingACount.ToString(), new Vector2(1700, 265), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                            _spriteBatch.DrawString(font, "x " + largeBuildingBCount.ToString(), new Vector2(1700, 265 + 170), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                            _spriteBatch.DrawString(font, "x " + largeBuildingCCount.ToString(), new Vector2(1700, 265 + (170 * 2)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                            _spriteBatch.DrawString(font, "x " + largeBuildingDCount.ToString(), new Vector2(1700, 265 + (170 * 3)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
                             break;
                     }      
                 }
             }
 
             if (inCinema)
-                {
-                    helpButton.isActive = false;
+            {
+                helpButton.isActive = false;
 
-                    if (frameCounter % 1 == 0) barheight+=4;
-                    if (barheight >= 128) barheight = 128;
+                if (frameCounter % 1 == 0) barheight += 4;
+                if (barheight >= 128) barheight = 128;
 
-                    // Draw top and bottom bar
-                    _spriteBatch.Draw(cinemaBar, new Rectangle(0, 0, _graphics.PreferredBackBufferWidth, barheight), Color.White); 
-                    _spriteBatch.Draw(cinemaBar, new Rectangle(0, _graphics.PreferredBackBufferHeight - barheight, _graphics.PreferredBackBufferWidth, barheight), Color.White);
+                // Draw top and bottom bar
+                _spriteBatch.Draw(cinemaBar, new Rectangle(0, 0, _graphics.PreferredBackBufferWidth, barheight), Color.White);
+                _spriteBatch.Draw(cinemaBar, new Rectangle(0, _graphics.PreferredBackBufferHeight - barheight, _graphics.PreferredBackBufferWidth, barheight), Color.White);
 
-                    // Camera Modes
-                    
-                    getActiveCamera();
-                    activeCamera = camera1;
-                    activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 8), 0, 0);
-                    
-                    if (frameCounter % (60 * 5) == 0) SwitchPerspective();
+                // Camera Modes
+                activeCamera = camera1;
 
-                    activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 4), 0, -(frameCounter / 4));
+                // Apply a smooth zoom effect
+                activeCamera.UpdateFieldOfView(frameCounter / 90000);
 
+                // Apply a rotation effect
+                activeCamera.Transform.LocalRotation += new Quaternion(0, (float)Math.Sin(frameCounter / 10000), 0, 0);
 
-            }   
+                // Apply a slight shake effect
+                activeCamera.Transform.LocalPosition += new Vector3((float)Math.Sin(frameCounter / 5) / 10, (float)Math.Cos(frameCounter / 5) / 10, 0);
+
+                // Switch perspective every 5 seconds
+                //if (frameCounter % (60 * 5) == 0) SwitchPerspective();
+
+                // Apply a depth effect
+                activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 4), 0, -(frameCounter / 4));
+
+           
+            }
 
             _spriteBatch.End();
 
@@ -1019,6 +1025,16 @@ namespace Skyline_Premier
                     helpButton.isActive     = false;
                     returnButton.isActive   = false;
                     resumeButton.isActive   = false;
+                    
+                    smallA.isActive = false;
+                    smallB.isActive = false;
+                    smallC.isActive = false;
+                    smallD.isActive = false;
+
+                    largeA.isActive = false;
+                    largeB.isActive = false;
+                    largeC.isActive = false;
+                    largeD.isActive = false;
                     break;
 
                 case "PlayMode":
@@ -1033,6 +1049,16 @@ namespace Skyline_Premier
                     resumeButton.isActive = false;
                     exitButton.isActive   = false;
                     infoButton.isActive   = false;
+
+                    smallA.isActive = false;
+                    smallB.isActive = false;
+                    smallC.isActive = false;
+                    smallD.isActive = false;
+
+                    largeA.isActive = false;
+                    largeB.isActive = false;
+                    largeC.isActive = false;
+                    largeD.isActive = false;
                     break;
 
                 case "Pause":
@@ -1046,6 +1072,16 @@ namespace Skyline_Premier
                     pauseButton.isActive  = false;
                     returnButton.isActive = false;
 
+                    smallA.isActive = false;
+                    smallB.isActive = false;
+                    smallC.isActive = false;
+                    smallD.isActive = false;
+
+                    largeA.isActive = false;
+                    largeB.isActive = false;
+                    largeC.isActive = false;
+                    largeD.isActive = false;
+
                     break;
 
                 case "Info":
@@ -1057,6 +1093,16 @@ namespace Skyline_Premier
                     infoButton.isActive   = false;
                     exitButton.isActive   = false;
                     resumeButton.isActive = false;
+
+                    smallA.isActive = false;
+                    smallB.isActive = false;
+                    smallC.isActive = false;
+                    smallD.isActive = false;
+
+                    largeA.isActive = false;
+                    largeB.isActive = false;
+                    largeC.isActive = false;
+                    largeD.isActive = false;
                     break;
 
                 default:
@@ -1068,12 +1114,23 @@ namespace Skyline_Premier
                     playButton.isActive   = false;
                     pauseButton.isActive  = false;
                     returnButton.isActive = false;
+
+                    smallA.isActive = false;
+                    smallB.isActive = false;
+                    smallC.isActive = false;
+                    smallD.isActive = false;
+
+                    largeA.isActive = false;
+                    largeB.isActive = false;
+                    largeC.isActive = false;
+                    largeD.isActive = false;
                     break;
             }
         }
 
-        private int smallBuildingOffsetIndex = 0; 
-        private Vector3 offsetStep = new Vector3(1250, 0, 0); // Offset for each new building
+        private int smallBuildingOffsetIndex = 0;
+        private int largeBuildingOffsetIndex = 0;
+        private Vector3 offsetStep = new Vector3(1550, 0, 0); // Offset for each new building
         
         private int smallBuildingACount = 0;
         private int smallBuildingBCount = 0;
@@ -1084,153 +1141,445 @@ namespace Skyline_Premier
         private int largeBuildingCCount = 0;
         private int largeBuildingDCount = 0;
 
-
         public void PurchaseSmallA(GUIElement element)
         {
-            Vector3 initialPosition = new Vector3(-7000, 0, -5000);
+            Vector3 initialPosition;
 
-            if (currency.Spend((int)Building.BuildingPrice.small_A)) // Deducts once
+            if (smallBuildingACount < 25)
             {
+                if (smallBuildingACount < 10) initialPosition = new Vector3(-7000, 0, -15000);
 
-                // Create a new building object
-                Building smallBuilding_A = new Building("SmallBuildingA");
+                else initialPosition = new Vector3(-40000, 0, 8000);
 
-                // Calculate new position using offset
-                Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
-                smallBuilding_A.Transform.Position = initialPosition + positionOffset;
-                smallBuilding_A.Transform.LocalScale = new Vector3(100f, 100f, 100f);
+                if (currency.Spend((int)Building.BuildingPrice.small_A)) // Deducts currency only if the player can afford
+                {
+                    // Create a new building object
+                    Building smallBuilding_A = new Building("SmallBuildingA");
 
-                // Create and add a Renderer component
-                Renderer smallBuildingRenderer = new Renderer(
-                    objModel: smallBuildingA,
-                    objTransform: smallBuilding_A.Transform,
-                    camera: activeCamera,
-                    content: Content,
-                    graphicsDevice: GraphicsDevice,
-                    light: light,
-                    currentTechnique: 0,
-                    filename: null,
-                    shininess: 0.5f,
-                    texture: texture
-                );
-                smallBuilding_A.Add(smallBuildingRenderer);
+                    // Calculate new position using offset
+                    Vector3 positionOffset = offsetStep * smallBuildingACount; // Use the count directly for offset
+                    smallBuilding_A.Transform.Position = initialPosition + positionOffset;
+                    smallBuilding_A.Transform.LocalScale = new Vector3(100f, 100f, 100f);
 
-                // Add the new building to the list
-                buildings.Add(smallBuilding_A);
+                    // Create and add a Renderer component
+                    Renderer smallBuildingRenderer = new Renderer(
+                        objModel: smallBuildingA,
+                        objTransform: smallBuilding_A.Transform,
+                        camera: activeCamera,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.5f,
+                        texture: texture
+                    );
+                    smallBuilding_A.Add(smallBuildingRenderer);
 
-                // Increment the offset index for the next building
-                smallBuildingOffsetIndex++;
-                
+                    // Add the new building to the list
+                    buildings.Add(smallBuilding_A);
 
+                    // Increment the count only after the building is successfully added
+                    smallBuildingACount++;
+                }
             }
-            
         }
-
 
         public void PurchaseSmallB(GUIElement element)
         {
-            Vector3 initialPosition = new Vector3(-7000, 0, 0);
+            Vector3 initialPosition;
 
-            if (currency.Spend((int)Building.BuildingPrice.small_B))
+            if (smallBuildingBCount < 20)
             {
+                if (smallBuildingBCount < 7) initialPosition = new Vector3(-7000, 0, 0);
 
-                // Create a new building object
-                Building smallBuilding_B = new Building("SmallBuildingB");
+                else initialPosition = new Vector3(-35000, 0, -35000);
 
-                // Calculate new position using offset
-                Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
-                smallBuilding_B.Transform.Position = initialPosition + positionOffset;
-                smallBuilding_B.Transform.LocalScale = new Vector3(150f, 150f, 150f);
 
-                // Create and add a Renderer component
-                Renderer smallBuildingRenderer = new Renderer(
-                    objModel: smallBuildingB,
-                    objTransform: smallBuilding_B.Transform,
-                    camera: activeCamera,
-                    content: Content,
-                    graphicsDevice: GraphicsDevice,
-                    light: light,
-                    currentTechnique: 0,
-                    filename: null,
-                    shininess: 0.5f,
-                    texture: texture
-                );
-                smallBuilding_B.Add(smallBuildingRenderer);
+                if (currency.Spend((int)Building.BuildingPrice.small_B))
+                {
+                    // Create a new building object
+                    Building smallBuilding_B = new Building("SmallBuildingB");
 
-                // Add the new building to the list
-                buildings.Add(smallBuilding_B);
+                    // Calculate new position using offset
+                    Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
+                    smallBuilding_B.Transform.Position = initialPosition + positionOffset;
+                    smallBuilding_B.Transform.LocalScale = new Vector3(150f, 150f, 150f);
 
-                // Increment the offset index for the next building
-                smallBuildingOffsetIndex++;
+                    // Create and add a Renderer component
+                    Renderer smallBuildingRenderer = new Renderer(
+                        objModel: smallBuildingB,
+                        objTransform: smallBuilding_B.Transform,
+                        camera: camera1,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.5f,
+                        texture: texture
+                    );
+                    smallBuilding_B.Add(smallBuildingRenderer);
+
+                    // Add the new building to the list
+                    buildings.Add(smallBuilding_B);
+
+                    // Increment the offset index for the next building
+                    smallBuildingOffsetIndex += 1;
+                    smallBuildingBCount++;
+                }
             }
         }
 
         public void PurchaseSmallC(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.small_C);
+            Vector3 initialPosition;
+
+            // Limit to 15 Buildings
+            if (smallBuildingCCount < 15)
+            {
+                if (smallBuildingCCount < 8) initialPosition = new Vector3(-40000, 0, -20000);
+               
+                else initialPosition = new Vector3(-20000, 0, -42000);
+
+                if (currency.Spend((int)Building.BuildingPrice.small_C))
+                {
+                    // Create a new building object
+                    Building smallBuilding_C = new Building("SmallBuildingC");
+
+                    // Calculate new position using offset
+                    Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
+                    smallBuilding_C.Transform.Position = initialPosition + positionOffset;
+                    smallBuilding_C.Transform.LocalScale = new Vector3(160f, 160f, 160f);
+
+                    // Create and add a Renderer component
+                    Renderer smallBuildingRenderer = new Renderer(
+                        objModel: smallBuildingC,
+                        objTransform: smallBuilding_C.Transform,
+                        camera: activeCamera,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.7f,
+                        texture: texture
+                    );
+                    smallBuilding_C.Add(smallBuildingRenderer);
+
+                    // Add the new building to the list
+                    buildings.Add(smallBuilding_C);
+
+                    // Increment the offset index for the next building
+                    smallBuildingOffsetIndex += 1;
+                    smallBuildingCCount++;
+                }
+            }
         }
         public void PurchaseSmallD(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.small_D);
+            Vector3 initialPosition;
+
+            // Limit to 12 Buildings
+            if (smallBuildingDCount < 12)
+            {
+                // Generate initial random position
+                initialPosition = new Vector3(
+                    random.Next(-32000, 32000),  // X: Random horizontal range
+                    0,                            // Y: Start with a fixed value
+                    random.Next(-32000, 18000)   // Z: Random depth range
+                );
+
+                if (currency.Spend((int)Building.BuildingPrice.small_D))
+                {
+                    // Create a new building object
+                    Building smallBuilding_D = new Building("SmallBuildingD");
+
+                    // Calculate new position using offset (change the Y value)
+                    Vector3 positionOffset = new Vector3(0, -offsetStep.Y * smallBuildingOffsetIndex, 0); // Vertical offset
+                    smallBuilding_D.Transform.Position = initialPosition + positionOffset;
+                    smallBuilding_D.Transform.LocalScale = new Vector3(160f, 160f, 160f);
+
+                    // Create and add a Renderer component
+                    Renderer smallBuildingRenderer = new Renderer(
+                        objModel: smallBuildingC,
+                        objTransform: smallBuilding_D.Transform,
+                        camera: activeCamera,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.7f,
+                        texture: texture
+                    );
+                    smallBuilding_D.Add(smallBuildingRenderer);
+
+                    // Add the new building to the list
+                    buildings.Add(smallBuilding_D);
+
+                    // Increment the offset index for the next building
+                    smallBuildingOffsetIndex += 1;
+                    smallBuildingDCount++;
+                }
+            }
         }
+
 
         public void PurchaseLargeA(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.large_A);
+            Vector3 initialPosition;
+            Vector3 largeAOffsetStep = new Vector3(1500f, 0, 1500f); // Larger offset for Large A buildings
+
+            // Limit to 10 Buildings
+            if (largeBuildingACount < 10)
+            {
+                if (largeBuildingACount < 8) initialPosition = new Vector3(-40000, 0, -20000);
+                else initialPosition = new Vector3(-30000, 0, -42000);
+
+                if (currency.Spend((int)Building.BuildingPrice.large_A))
+                {
+                    // Create a new building object
+                    Building largeBuilding_A = new Building("LargeBuildingA");
+
+                    // Calculate new position using the larger offset step
+                    Vector3 positionOffset = largeAOffsetStep * largeBuildingOffsetIndex;
+                    largeBuilding_A.Transform.Position = initialPosition + positionOffset;
+                    largeBuilding_A.Transform.LocalScale = new Vector3(500f, 500f, 500f);
+
+                    // Add a Renderer component
+                    Renderer largeBuildingRenderer = new Renderer(
+                        objModel: largeBuildingA,
+                        objTransform: largeBuilding_A.Transform,
+                        camera: activeCamera,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.7f,
+                        texture: texture
+                    );
+                    largeBuilding_A.Add(largeBuildingRenderer);
+
+                    // Add the new building to the list
+                    buildings.Add(largeBuilding_A);
+
+                    // Increment the offset index for the next building
+                    largeBuildingOffsetIndex += 1;
+                    largeBuildingACount++;
+                }
+            }
         }
 
         public void PurchaseLargeB(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.large_B);
+            Vector3 initialPosition;
+            Vector3 largeBOffsetStep = new Vector3(1800f, 0, 1800f); // Larger offset for Large B buildings
+
+            // Limit to 10 Buildings
+            if (largeBuildingBCount < 10)
+            {
+                if (largeBuildingBCount < 8) initialPosition = new Vector3(-20000, 0, -10000);
+                else initialPosition = new Vector3(-15000, 0, -30000);
+
+                if (currency.Spend((int)Building.BuildingPrice.large_B))
+                {
+                    // Create a new building object
+                    Building largeBuilding_B = new Building("LargeBuildingB");
+
+                    // Calculate new position using the larger offset step
+                    Vector3 positionOffset = largeBOffsetStep * largeBuildingOffsetIndex;
+                    largeBuilding_B.Transform.Position = initialPosition + positionOffset;
+                    largeBuilding_B.Transform.LocalScale = new Vector3(600f, 600f, 600f);
+
+                    // Add a Renderer component
+                    Renderer largeBuildingRenderer = new Renderer(
+                        objModel: largeBuildingB,
+                        objTransform: largeBuilding_B.Transform,
+                        camera: activeCamera,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.8f,
+                        texture: texture
+                    );
+                    largeBuilding_B.Add(largeBuildingRenderer);
+
+                    // Add the new building to the list
+                    buildings.Add(largeBuilding_B);
+
+                    // Increment the offset index for the next building
+                    largeBuildingOffsetIndex += 1;
+                    largeBuildingBCount++;
+                }
+            }
         }
 
         public void PurchaseLargeC(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.large_C);
+            Vector3 initialPosition;
+            Vector3 largeCOffsetStep = new Vector3(2000f, 0, 2000f); // Larger offset for Large C buildings
+
+            // Limit to 10 Buildings
+            if (largeBuildingCCount < 10)
+            {
+                if (largeBuildingCCount < 8) initialPosition = new Vector3(-35000, 0, -25000);
+                else initialPosition = new Vector3(-27000, 0, -40000);
+
+                if (currency.Spend((int)Building.BuildingPrice.large_C))
+                {
+                    // Create a new building object
+                    Building largeBuilding_C = new Building("LargeBuildingC");
+
+                    // Calculate new position using the larger offset step
+                    Vector3 positionOffset = largeCOffsetStep * largeBuildingOffsetIndex;
+                    largeBuilding_C.Transform.Position = initialPosition + positionOffset;
+                    largeBuilding_C.Transform.LocalScale = new Vector3(700f, 700f, 700f);
+
+                    // Add a Renderer component
+                    Renderer largeBuildingRenderer = new Renderer(
+                        objModel: largeBuildingC,
+                        objTransform: largeBuilding_C.Transform,
+                        camera: activeCamera,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.85f,
+                        texture: texture
+                    );
+                    largeBuilding_C.Add(largeBuildingRenderer);
+
+                    // Add the new building to the list
+                    buildings.Add(largeBuilding_C);
+
+                    // Increment the offset index for the next building
+                    largeBuildingOffsetIndex += 1;
+                    largeBuildingCCount++;
+                }
+            }
         }
+
         public void PurchaseLargeD(GUIElement element)
         {
-            currency.Spend((int)Building.BuildingPrice.large_D);
+            Vector3 initialPosition;
+            Vector3 largeDOffsetStep = new Vector3(2500f, 0, 2500f); // Larger offset for Large D buildings
+
+            // Limit to 10 Buildings
+            if (largeBuildingDCount < 4)
+            {
+                if (largeBuildingDCount < 8) initialPosition = new Vector3(-30000, 0, -35000);
+                else initialPosition = new Vector3(-20000, 0, -45000);
+
+                if (currency.Spend((int)Building.BuildingPrice.large_D))
+                {
+                    // Create a new building object
+                    Building largeBuilding_D = new Building("LargeBuildingD");
+
+                    // Calculate new position using the larger offset step
+                    Vector3 positionOffset = largeDOffsetStep * largeBuildingOffsetIndex;
+                    largeBuilding_D.Transform.Position = initialPosition + positionOffset;
+                    largeBuilding_D.Transform.LocalScale = new Vector3(800f, 800f, 800f);
+
+                    // Add a Renderer component
+                    Renderer largeBuildingRenderer = new Renderer(
+                        objModel: largeBuildingD,
+                        objTransform: largeBuilding_D.Transform,
+                        camera: activeCamera,
+                        content: Content,
+                        graphicsDevice: GraphicsDevice,
+                        light: light,
+                        currentTechnique: 0,
+                        filename: null,
+                        shininess: 0.9f,
+                        texture: texture
+                    );
+                    largeBuilding_D.Add(largeBuildingRenderer);
+
+                    // Add the new building to the list
+                    buildings.Add(largeBuilding_D);
+
+                    // Increment the offset index for the next building
+                    largeBuildingOffsetIndex += 2;
+                    largeBuildingDCount++;
+                }
+            }
         }
 
-        private int lastDayChecked = -1; // Keeps track of the last day revenue was processed
 
+
+        private int lastDayChecked = -1; // Keeps track of the last day revenue was processed
         void RevenueManager()
         {
             // Check if a new day has started
             if (cityTime.Days != lastDayChecked)
             {
-                lastDayChecked = cityTime.Days; // Update the last processed day
+                lastDayChecked = cityTime.Days; // Update the last checked day
 
-                // Add revenue to player balance based on the number of buildings owned
-                currency.Earn((int)Building.BuildingRevenue.small_A * smallBuildingACount);
-                currency.Earn((int)Building.BuildingRevenue.small_B * smallBuildingBCount);
-                currency.Earn((int)Building.BuildingRevenue.small_C * smallBuildingCCount);
-                currency.Earn((int)Building.BuildingRevenue.small_D * smallBuildingDCount);
-                currency.Earn((int)Building.BuildingRevenue.large_A * largeBuildingACount);
-                currency.Earn((int)Building.BuildingRevenue.large_B * largeBuildingBCount);
-                currency.Earn((int)Building.BuildingRevenue.large_C * largeBuildingCCount);
-                currency.Earn((int)Building.BuildingRevenue.large_D * largeBuildingDCount);
+                int revenueSmallA = (int)Building.BuildingRevenue.small_A * smallBuildingACount;
+                int revenueSmallB = (int)Building.BuildingRevenue.small_B * smallBuildingBCount;
+                int revenueSmallC = (int)Building.BuildingRevenue.small_C * smallBuildingCCount;
+                int revenueSmallD = (int)Building.BuildingRevenue.small_D * smallBuildingDCount;
+                int revenueLargeA = (int)Building.BuildingRevenue.large_A * largeBuildingACount;
+                int revenueLargeB = (int)Building.BuildingRevenue.large_B * largeBuildingBCount;
+                int revenueLargeC = (int)Building.BuildingRevenue.large_C * largeBuildingCCount;
+                int revenueLargeD = (int)Building.BuildingRevenue.large_D * largeBuildingDCount;
+
+                currency.Earn( revenueSmallA + revenueSmallB + revenueSmallC + revenueSmallD +
+                               revenueLargeA + revenueLargeB + revenueLargeC + revenueLargeD );
             }
         }
 
+        private int lastMaintenanceWeek = -1; // Ensure this is initialized properly
+        private int totalMaintenanceCost = 0;
 
-        void MaintenanceManager()
+        public int MaintenanceManager()
         {
-            // Every In game Week
-            if (cityTime.Weeks % 7 == 0)
+            // Deduct maintenance costs only if a new week has started
+            if (cityTime.Weeks != lastMaintenanceWeek)
             {
-                // Each week a bill will be deducted for maintainig the building
-                currency.Spend((int)Building.BuildingMaintenance.small_A * smallBuildingACount);
-                currency.Spend((int)Building.BuildingMaintenance.small_B * smallBuildingBCount);
-                currency.Spend((int)Building.BuildingMaintenance.small_C * smallBuildingCCount);
-                currency.Spend((int)Building.BuildingMaintenance.small_D * smallBuildingDCount);
-                currency.Spend((int)Building.BuildingMaintenance.large_A * largeBuildingACount);
-                currency.Spend((int)Building.BuildingMaintenance.large_B * largeBuildingBCount);
-                currency.Spend((int)Building.BuildingMaintenance.large_C * largeBuildingCCount);
-                currency.Spend((int)Building.BuildingMaintenance.large_D * largeBuildingDCount);
+                lastMaintenanceWeek = cityTime.Weeks; // Update the last checked week
 
+                int maintenanceCostSmallA = (int)Building.BuildingMaintenance.small_A * smallBuildingACount;
+                int maintenanceCostSmallB = (int)Building.BuildingMaintenance.small_B * smallBuildingBCount;
+                int maintenanceCostSmallC = (int)Building.BuildingMaintenance.small_C * smallBuildingCCount;
+                int maintenanceCostSmallD = (int)Building.BuildingMaintenance.small_D * smallBuildingDCount;
+                int maintenanceCostLargeA = (int)Building.BuildingMaintenance.large_A * largeBuildingACount;
+                int maintenanceCostLargeB = (int)Building.BuildingMaintenance.large_B * largeBuildingBCount;
+                int maintenanceCostLargeC = (int)Building.BuildingMaintenance.large_C * largeBuildingCCount;
+                int maintenanceCostLargeD = (int)Building.BuildingMaintenance.large_D * largeBuildingDCount;
+
+                totalMaintenanceCost     = maintenanceCostSmallA + maintenanceCostSmallB + maintenanceCostSmallC +
+                                           maintenanceCostSmallD + maintenanceCostLargeA + maintenanceCostLargeB +
+                                           maintenanceCostLargeC + maintenanceCostLargeD;
+
+                if (currency.GetBalance() >= totalMaintenanceCost) // Ensure we have enough currency
+                {
+                    currency.Spend(totalMaintenanceCost);
+                }
+                
             }
+
+            return totalMaintenanceCost;
+        }
+
+        private float currentLevel = 0;
+        float LevelManager()
+        {
+            currentLevel = (Building.BuildingLevelFactor.small_A * smallBuildingACount) +
+                           (Building.BuildingLevelFactor.small_B * smallBuildingBCount) +
+                           (Building.BuildingLevelFactor.small_C * smallBuildingCCount) +
+                           (Building.BuildingLevelFactor.small_D * smallBuildingDCount) +
+                           (Building.BuildingLevelFactor.large_A * largeBuildingACount) +
+                           (Building.BuildingLevelFactor.large_B * largeBuildingBCount) +
+                           (Building.BuildingLevelFactor.large_C * largeBuildingCCount) +
+                           (Building.BuildingLevelFactor.large_D * largeBuildingDCount);
+            
+            return (int)currentLevel;
         }
     }
 }

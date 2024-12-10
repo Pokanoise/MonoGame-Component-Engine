@@ -62,10 +62,10 @@ namespace CPI311.GameEngine
             FieldOfView = MathHelper.PiOver2;
             AspectRatio = 1.33f;
             NearPlane = 0.1f; 
-            FarPlane = 50000f;
+            FarPlane = 200000f;
 
         }
-
+        
         public void UpdateFieldOfView(float delta)
         {
             FieldOfView -= delta;
