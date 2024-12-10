@@ -10,6 +10,7 @@ using Microsoft.Xna.Framework.Audio;
 using System.Reflection;
 using Microsoft.Xna.Framework.Content;
 using System.Reflection.Metadata;
+using System.Linq;
 
 
 namespace Skyline_Premier
@@ -91,7 +92,7 @@ namespace Skyline_Premier
         Model smallBuildingA, smallBuildingB, smallBuildingC, smallBuildingD, 
               largeBuildingA, largeBuildingB, largeBuildingC, largeBuildingD;
 
-        List<GameObject> buildings = new List<GameObject>();
+        List<Building> buildings = new List<Building>();
         //**********************
 
         // Lighting
@@ -634,8 +635,47 @@ namespace Skyline_Premier
             foreach (GUIElement element in guiElements)
                 element.Update();
 
-            // Building Controls
-            
+            // Call the Revenue and Matainence Managers
+            RevenueManager();
+            MaintenanceManager();
+
+            // Loop through the list and count instances
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                Building building = buildings[i] as Building; // Cast to Building if necessary
+
+                if (building != null) // Check if it's a valid building object
+                {
+                    switch (building.Name)
+                    {
+                        case "SmallBuildingA":
+                            smallBuildingACount++;
+                            break;
+                        case "SmallBuildingB":
+                            smallBuildingBCount++;
+                            break;
+                        case "SmallBuildingC":
+                            smallBuildingCCount++;
+                            break;
+                        case "SmallBuildingD":
+                            smallBuildingDCount++;
+                            break;
+                        case "LargeBuildingA":
+                            largeBuildingACount++;
+                            break;
+                        case "LargeBuildingB":
+                            largeBuildingBCount++;
+                            break;
+                        case "LargeBuildingC":
+                            largeBuildingCCount++;
+                            break;
+                        case "LargeBuildingD":
+                            largeBuildingDCount++;
+                            break;
+                    }
+                }
+            }
+
 
         }
 
@@ -660,7 +700,7 @@ namespace Skyline_Premier
                 DrawModel(groundPlane, new Vector3(0, -40, 0), 500f, groundRotationAngleZ, groundRotationAxis, activeCamera, groundTexture);
 
             
-                foreach (GameObject building in buildings)
+                foreach (Building building in buildings)
                 {
                     building.Draw();
                 }
@@ -713,6 +753,8 @@ namespace Skyline_Premier
                             largeB.isActive = false;
                             largeC.isActive = false;
                             largeD.isActive = false;
+
+                            _spriteBatch.DrawString(font, smallBuildingACount.ToString(), new Vector2(1500, 330), Color.AliceBlue);
                             break;
                         case 1:
                             _spriteBatch.Draw(largeBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
@@ -755,15 +797,7 @@ namespace Skyline_Premier
 
             }   
 
-            // Draw Car
-            //DrawModel(car1, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, null);
-
-            // Draw Buildings
-            //DrawModel(largeBuildingA, new Vector3(0, -20, 0), 200f, 0f, Vector3.Zero, activeCamera, texture);
-            
-
             _spriteBatch.End();
-
 
         }
 
@@ -923,7 +957,7 @@ namespace Skyline_Premier
 
         void addBuilding(Model model, Transform objTransform, Camera activeCamera, ContentManager content, GraphicsDevice graphicsDevice, String filename, float shininess, Texture2D texture)
         {
-            GameObject newBuilding = new GameObject();
+            Building newBuilding = new Building();
             buildings.Add(newBuilding);
             newBuilding.Add<Renderer>(new Renderer(model, objTransform, activeCamera, content, graphicsDevice, light, 1,
                         filename, 20f, texture));
@@ -1040,20 +1074,26 @@ namespace Skyline_Premier
 
         private int smallBuildingOffsetIndex = 0; 
         private Vector3 offsetStep = new Vector3(1250, 0, 0); // Offset for each new building
-        private int ownSmallA, ownSmallB, ownSmallC, ownSmallD,
-                    ownLargeA, ownLargeB, ownLargeC, ownLargeD;
+        
+        private int smallBuildingACount = 0;
+        private int smallBuildingBCount = 0;
+        private int smallBuildingCCount = 0;
+        private int smallBuildingDCount = 0;
+        private int largeBuildingACount = 0;
+        private int largeBuildingBCount = 0;
+        private int largeBuildingCCount = 0;
+        private int largeBuildingDCount = 0;
+
 
         public void PurchaseSmallA(GUIElement element)
         {
             Vector3 initialPosition = new Vector3(-7000, 0, -5000);
 
-            if (currency.Spend((int)Building.BuildingPrice.small_A))
+            if (currency.Spend((int)Building.BuildingPrice.small_A)) // Deducts once
             {
-                // Deduct currency
-                currency.Spend((int)Building.BuildingPrice.small_A);
 
                 // Create a new building object
-                GameObject smallBuilding_A = new GameObject();
+                Building smallBuilding_A = new Building("SmallBuildingA");
 
                 // Calculate new position using offset
                 Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
@@ -1080,21 +1120,22 @@ namespace Skyline_Premier
 
                 // Increment the offset index for the next building
                 smallBuildingOffsetIndex++;
-                ownLargeA++;
+                
+
             }
+            
         }
+
 
         public void PurchaseSmallB(GUIElement element)
         {
-            Vector3 initialPosition = new Vector3(-7000, 0, -2000);
+            Vector3 initialPosition = new Vector3(-7000, 0, 0);
 
             if (currency.Spend((int)Building.BuildingPrice.small_B))
             {
-                // Deduct currency
-                currency.Spend((int)Building.BuildingPrice.small_B);
 
                 // Create a new building object
-                GameObject smallBuilding_B = new GameObject();
+                Building smallBuilding_B = new Building("SmallBuildingB");
 
                 // Calculate new position using offset
                 Vector3 positionOffset = offsetStep * smallBuildingOffsetIndex;
@@ -1150,6 +1191,46 @@ namespace Skyline_Premier
         public void PurchaseLargeD(GUIElement element)
         {
             currency.Spend((int)Building.BuildingPrice.large_D);
+        }
+
+        private int lastDayChecked = -1; // Keeps track of the last day revenue was processed
+
+        void RevenueManager()
+        {
+            // Check if a new day has started
+            if (cityTime.Days != lastDayChecked)
+            {
+                lastDayChecked = cityTime.Days; // Update the last processed day
+
+                // Add revenue to player balance based on the number of buildings owned
+                currency.Earn((int)Building.BuildingRevenue.small_A * smallBuildingACount);
+                currency.Earn((int)Building.BuildingRevenue.small_B * smallBuildingBCount);
+                currency.Earn((int)Building.BuildingRevenue.small_C * smallBuildingCCount);
+                currency.Earn((int)Building.BuildingRevenue.small_D * smallBuildingDCount);
+                currency.Earn((int)Building.BuildingRevenue.large_A * largeBuildingACount);
+                currency.Earn((int)Building.BuildingRevenue.large_B * largeBuildingBCount);
+                currency.Earn((int)Building.BuildingRevenue.large_C * largeBuildingCCount);
+                currency.Earn((int)Building.BuildingRevenue.large_D * largeBuildingDCount);
+            }
+        }
+
+
+        void MaintenanceManager()
+        {
+            // Every In game Week
+            if (cityTime.Weeks % 7 == 0)
+            {
+                // Each week a bill will be deducted for maintainig the building
+                currency.Spend((int)Building.BuildingMaintenance.small_A * smallBuildingACount);
+                currency.Spend((int)Building.BuildingMaintenance.small_B * smallBuildingBCount);
+                currency.Spend((int)Building.BuildingMaintenance.small_C * smallBuildingCCount);
+                currency.Spend((int)Building.BuildingMaintenance.small_D * smallBuildingDCount);
+                currency.Spend((int)Building.BuildingMaintenance.large_A * largeBuildingACount);
+                currency.Spend((int)Building.BuildingMaintenance.large_B * largeBuildingBCount);
+                currency.Spend((int)Building.BuildingMaintenance.large_C * largeBuildingCCount);
+                currency.Spend((int)Building.BuildingMaintenance.large_D * largeBuildingDCount);
+
+            }
         }
     }
 }

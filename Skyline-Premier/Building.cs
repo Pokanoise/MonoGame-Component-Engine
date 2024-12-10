@@ -11,6 +11,11 @@ internal class Building : GameObject
     {
 
     }
+    public Building(string name)
+    {
+        Name = name;
+    }
+
     public Building(string name, float price)
     {
         Name = name;
@@ -40,6 +45,17 @@ internal class Building : GameObject
         large_B = 1400,
         large_C = 2700,
         large_D = 4350
+    }
+    public enum BuildingMaintenance
+    {
+        small_A = 400,
+        small_B = 950,
+        small_C = 1350,
+        small_D = 1705,
+        large_A = 3000,
+        large_B = 5400,
+        large_C = 7874,
+        large_D = 12000
     }
 
     public enum BuildingHappiness
