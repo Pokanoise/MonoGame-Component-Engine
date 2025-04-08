@@ -33,9 +33,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Assignment04", "Assignment0
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Lab11", "Lab11\Lab11.csproj", "{E02A9805-7AE1-41B6-8A0F-F2A08C2EFFC5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Assignment05", "Assignment05\Assignment05.csproj", "{56653571-DBB4-4CD3-8AD6-8C234336994A}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Assignment05", "Assignment05\Assignment05.csproj", "{56653571-DBB4-4CD3-8AD6-8C234336994A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Skyline-Premier", "Skyline-Premier\Skyline-Premier.csproj", "{7349352B-C5C4-465E-B79E-89DF66D1C34C}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Skyline-Premier", "Skyline-Premier\Skyline-Premier.csproj", "{7349352B-C5C4-465E-B79E-89DF66D1C34C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
