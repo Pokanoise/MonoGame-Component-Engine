@@ -7,13 +7,8 @@ using System;
 
 using Microsoft.Xna.Framework.Media;
 using Microsoft.Xna.Framework.Audio;
-using System.Reflection;
 using Microsoft.Xna.Framework.Content;
-using System.Reflection.Metadata;
-using System.Linq;
-using System.Collections.Immutable;
-using System.IO;
-using SharpDX.DirectWrite;
+using static Building;
 
 
 namespace Skyline_Premier
@@ -149,6 +144,8 @@ namespace Skyline_Premier
         float progress = 0f;
         Transform pedestrianTransform;
         // ********************************************************
+
+        int cinemaCameraSpeedFactor;
 
 
         public Game1()
@@ -426,20 +423,13 @@ namespace Skyline_Premier
             camera2Transform = new Transform();
             camera2 = new Camera();
             camera2.Transform = camera2Transform;
-            camera2.Transform.LocalPosition = new Vector3(-8000, 3000, 5000);
-            camera2.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.Up, MathHelper.ToRadians(-90));
-
-            camera3Transform = new Transform();
-            camera3 = new Camera();
-            camera3.Transform = camera3Transform;
-            camera3.Transform.LocalPosition = new Vector3(-5000, 6000, 0);
-            camera3.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.Down, MathHelper.ToRadians(-270));
+            camera2.Transform.LocalPosition = new Vector3(0, 50000, -20000);
+            camera2.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.Right, MathHelper.ToRadians(-90));
 
             cinemaCameraTransform = new Transform();
             cinemaCamera = new Camera();
             cinemaCamera.Transform = cinemaCameraTransform;
             cinemaCameraTransform.localPosition = new Vector3(0, 10000, 18000);
-
 
 
             // Load Lighting
@@ -482,6 +472,8 @@ namespace Skyline_Premier
             largeBuildingD = Content.Load<Model>("large_buildingD");
 
             // Load Pedestrian
+
+            activeCamera = camera1;
         }
 
         protected override void Update(GameTime gameTime)
@@ -554,46 +546,25 @@ namespace Skyline_Premier
                     camera1.UpdateFieldOfView(scrollDelta * zoomSpeed);
                     break;
                 case 1: // 2nd Camera
-                    // Pan Camera (X, Y) axis
-                    if (InputManager.IsKeyDown(Keys.W))
-                        camera2.Transform.LocalPosition += new Vector3(0, 10000 * Time.ElapsedGameTime, 0);
-                    if (InputManager.IsKeyDown(Keys.S))
-                        camera2.Transform.LocalPosition += new Vector3(0, -10000 * Time.ElapsedGameTime, 0);
-                    if (InputManager.IsKeyDown(Keys.A))
-                        camera2.Transform.LocalPosition += new Vector3(-10000 * Time.ElapsedGameTime, 0, 0);
-                    if (InputManager.IsKeyDown(Keys.D))
-                        camera2.Transform.LocalPosition += new Vector3(10000 * Time.ElapsedGameTime, 0, 0);
-                    // Rotate Camera
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Up))
-                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Right, Time.ElapsedGameTime);
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Down))
-                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Left, Time.ElapsedGameTime);
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Left))
-                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Up, Time.ElapsedGameTime);
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Right))
-                        camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Down, Time.ElapsedGameTime);
-                    camera2.UpdateFieldOfView(scrollDelta * zoomSpeed);
-                    break;
-                case 2: // 3rd Camera
-                    // Pan Camera (X, Y) axis
-                    if (InputManager.IsKeyDown(Keys.W))
-                        camera3.Transform.LocalPosition += new Vector3(0, 10000 * Time.ElapsedGameTime, 0);
-                    if (InputManager.IsKeyDown(Keys.S))
-                        camera3.Transform.LocalPosition += new Vector3(0, -10000 * Time.ElapsedGameTime, 0);
-                    if (InputManager.IsKeyDown(Keys.A))
-                        camera3.Transform.LocalPosition += new Vector3(-10000 * Time.ElapsedGameTime, 0, 0);
-                    if (InputManager.IsKeyDown(Keys.D))
-                        camera3.Transform.LocalPosition += new Vector3(10000 * Time.ElapsedGameTime, 0, 0);
-                    // Rotate Camera
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Up))
-                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Right, Time.ElapsedGameTime);
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Down))
-                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Left, Time.ElapsedGameTime);
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Left))
-                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Up, Time.ElapsedGameTime);
-                    if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Right))
-                        camera3Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Down, Time.ElapsedGameTime);
-                    camera3.UpdateFieldOfView(scrollDelta * zoomSpeed);
+                    //// Pan Camera (X, Y) axis
+                    //if (InputManager.IsKeyDown(Keys.W))
+                    //    camera2.Transform.LocalPosition += new Vector3(0, 0, -10000 * Time.ElapsedGameTime);
+                    //if (InputManager.IsKeyDown(Keys.S))
+                    //    camera2.Transform.LocalPosition += new Vector3(0, 0, 10000 * Time.ElapsedGameTime);
+                    //if (InputManager.IsKeyDown(Keys.A))
+                    //    camera2.Transform.LocalPosition += new Vector3(-10000 * Time.ElapsedGameTime, 0, 0);
+                    //if (InputManager.IsKeyDown(Keys.D))
+                    //    camera2.Transform.LocalPosition += new Vector3(10000 * Time.ElapsedGameTime, 0, 0);
+                    //// Rotate Camera
+                    //if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Up))
+                    //    camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Right, Time.ElapsedGameTime);
+                    //if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Down))
+                    //    camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Left, Time.ElapsedGameTime);
+                    //if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Left))
+                    //    camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Up, Time.ElapsedGameTime);
+                    //if (InputManager.IsKeyDown(Keys.LeftShift) && InputManager.IsKeyDown(Keys.Right))
+                    //    camera2Transform.LocalRotation *= Quaternion.CreateFromAxisAngle(Vector3.Down, Time.ElapsedGameTime);
+                    //camera2.UpdateFieldOfView(scrollDelta * zoomSpeed);
                     break;
             }
 
@@ -663,6 +634,7 @@ namespace Skyline_Premier
             LevelManager();
 
 
+
         }
 
         void PlayDraw()
@@ -686,7 +658,7 @@ namespace Skyline_Premier
                 // Draw Ground Plane
                 Vector3 groundRotationAxis = Vector3.Left; // Z-axis
                 float groundRotationAngleZ = MathHelper.ToRadians(90); // Example: 45-degree rotation on the Z-axis
-                DrawModel(groundPlane, new Vector3(0, 0, -20000), 2200f, groundRotationAngleZ, groundRotationAxis, activeCamera, groundTexture);
+                DrawModel(groundPlane, new Vector3(0, 0, -20000), 3000f, groundRotationAngleZ, groundRotationAxis, activeCamera, groundTexture);
 
             
                 foreach (Building building in buildings)
@@ -710,6 +682,7 @@ namespace Skyline_Premier
                     _spriteBatch.DrawString(font, currency.GetBalance().ToString("N0"), new Vector2(1675, 48), Color.AntiqueWhite, 0f, Vector2.Zero, 2.5f, SpriteEffects.None, 0f);
 
                     // Score
+                     _spriteBatch.DrawString(font, scoreManager().ToString("N0"), new Vector2(1350, 48), Color.AntiqueWhite, 0f, Vector2.Zero, 2.5f, SpriteEffects.None, 0f);
 
                     // Week, Day, Hour
                     _spriteBatch.DrawString(font, cityTime.GetWeek().ToString("N0"), new Vector2(570 - 280, 22), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
@@ -719,57 +692,68 @@ namespace Skyline_Premier
 
                     // Level
                     _spriteBatch.DrawString(font, LevelManager().ToString(), new Vector2(570 - 280, 74), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
+                    
+                    // Happinss
+                    _spriteBatch.DrawString(font, Happiness().ToString() + " %", new Vector2(800 - 280, 74), Color.White, 0f, Vector2.Zero, 1.5f, SpriteEffects.None, 0f);
+
+                       
 
                     // Draw Help Overlay
                     if (toggleHelp) _spriteBatch.Draw(helpOverlay, new Rectangle(443, 150, 1091, 864), Color.White);
 
                     helpButton.isActive = true;
-
-                if (inBuildingMode)
+                if (cameraMode == 0)
                 {
-                    cycleList.isActive = true;
-                  
-                    switch (listMode)
+                    if (inBuildingMode)
                     {
-                        case 0:
-                            _spriteBatch.Draw(smallBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
+                        cycleList.isActive = true;
 
-                            smallA.isActive = true;
-                            smallB.isActive = true;
-                            smallC.isActive = true;
-                            smallD.isActive = true;
+                        switch (listMode)
+                        {
+                            case 0:
+                                _spriteBatch.Draw(smallBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
 
-                            largeA.isActive = false;
-                            largeB.isActive = false;
-                            largeC.isActive = false;
-                            largeD.isActive = false;
+                                smallA.isActive = true;
+                                smallB.isActive = true;
+                                smallC.isActive = true;
+                                smallD.isActive = true;
 
-                            _spriteBatch.DrawString(font, "x " + smallBuildingACount.ToString(), new Vector2(1700, 265), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            _spriteBatch.DrawString(font, "x " + smallBuildingBCount.ToString(), new Vector2(1700, 265 + 170), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            _spriteBatch.DrawString(font, "x " + smallBuildingCCount.ToString(), new Vector2(1700, 265 + (170 * 2)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            _spriteBatch.DrawString(font, "x " + smallBuildingDCount.ToString(), new Vector2(1700, 265 + (170 * 3)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            break;
-                        case 1:
-                            _spriteBatch.Draw(largeBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
+                                largeA.isActive = false;
+                                largeB.isActive = false;
+                                largeC.isActive = false;
+                                largeD.isActive = false;
 
-                            largeA.isActive = true;
-                            largeB.isActive = true;
-                            largeC.isActive = true;
-                            largeD.isActive = true;
+                                _spriteBatch.DrawString(font, "x " + smallBuildingACount.ToString(), new Vector2(1700, 265), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                _spriteBatch.DrawString(font, "x " + smallBuildingBCount.ToString(), new Vector2(1700, 265 + 170), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                _spriteBatch.DrawString(font, "x " + smallBuildingCCount.ToString(), new Vector2(1700, 265 + (170 * 2)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                _spriteBatch.DrawString(font, "x " + smallBuildingDCount.ToString(), new Vector2(1700, 265 + (170 * 3)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                break;
+                            case 1:
+                                _spriteBatch.Draw(largeBuildList, new Rectangle(1530, 190, 298, 623), Color.White);
 
-                            smallA.isActive = false;
-                            smallB.isActive = false;
-                            smallC.isActive = false;
-                            smallD.isActive = false;
+                                largeA.isActive = true;
+                                largeB.isActive = true;
+                                largeC.isActive = true;
+                                largeD.isActive = true;
 
-                            _spriteBatch.DrawString(font, "x " + largeBuildingACount.ToString(), new Vector2(1700, 265), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            _spriteBatch.DrawString(font, "x " + largeBuildingBCount.ToString(), new Vector2(1700, 265 + 170), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            _spriteBatch.DrawString(font, "x " + largeBuildingCCount.ToString(), new Vector2(1700, 265 + (170 * 2)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            _spriteBatch.DrawString(font, "x " + largeBuildingDCount.ToString(), new Vector2(1700, 265 + (170 * 3)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
-                            break;
-                    }      
+                                smallA.isActive = false;
+                                smallB.isActive = false;
+                                smallC.isActive = false;
+                                smallD.isActive = false;
+
+                                _spriteBatch.DrawString(font, "x " + largeBuildingACount.ToString(), new Vector2(1700, 265), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                _spriteBatch.DrawString(font, "x " + largeBuildingBCount.ToString(), new Vector2(1700, 265 + 170), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                _spriteBatch.DrawString(font, "x " + largeBuildingCCount.ToString(), new Vector2(1700, 265 + (170 * 2)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                _spriteBatch.DrawString(font, "x " + largeBuildingDCount.ToString(), new Vector2(1700, 265 + (170 * 3)), Color.AliceBlue, 0f, Vector2.Zero, 1.3f, SpriteEffects.None, 0f);
+                                break;
+                        }
+                    }
                 }
+                
             }
+
+            // Variable to store the initial frame counter value when toggling
+            int initialFrameCounter = 0;
 
             if (inCinema)
             {
@@ -785,23 +769,27 @@ namespace Skyline_Premier
                 // Camera Modes
                 activeCamera = camera1;
 
-                // Apply a smooth zoom effect
-                activeCamera.UpdateFieldOfView(frameCounter / 90000);
-
-                // Apply a rotation effect
-                activeCamera.Transform.LocalRotation += new Quaternion(0, (float)Math.Sin(frameCounter / 10000), 0, 0);
-
-                // Apply a slight shake effect
-                activeCamera.Transform.LocalPosition += new Vector3((float)Math.Sin(frameCounter / 5) / 10, (float)Math.Cos(frameCounter / 5) / 10, 0);
-
-                // Switch perspective every 5 seconds
-                //if (frameCounter % (60 * 5) == 0) SwitchPerspective();
-
                 // Apply a depth effect
-                activeCamera.Transform.LocalPosition += new Vector3(-(frameCounter / 4), 0, -(frameCounter / 4));
+                activeCamera.Transform.LocalPosition += new Vector3((-frameCounter / ((cinemaCameraSpeedFactor + 1) * 100)), 0, 0);
 
-           
+                // If 8 seconds have passed, toggle the cinema view and reset frameCounter
+                if (frameCounter % (60 * 8) == 0)
+                {
+                    toggleCinema();
+                    DefaultView();
+
+                    // Reset the frame counter to prevent speed-up after toggling
+                    initialFrameCounter = frameCounter;
+                }
+
+                // Optionally, you can reset the camera position or other settings if necessary
+                if (initialFrameCounter != 0 && frameCounter > initialFrameCounter + 60 * 8)
+                {
+                    // Reset frameCounter to initialFrameCounter after the toggle effect
+                    frameCounter = initialFrameCounter;
+                }
             }
+
 
             _spriteBatch.End();
 
@@ -932,11 +920,12 @@ namespace Skyline_Premier
         void toggleCinema()
         {
             inCinema = !inCinema;
+            cinemaCameraSpeedFactor++;
         }
         void SwitchPerspective()
         {
             cameraMode++;
-            cameraMode %= 3;
+            cameraMode %= 2;
         }
 
         void DefaultView()
@@ -953,9 +942,10 @@ namespace Skyline_Premier
                 case 0:
                     return camera1;
                 case 1:
-                    return camera2;
-                case 2:
-                    return camera3;
+                    camera1.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.Right, MathHelper.ToRadians(-90));
+                    camera1.Transform.localPosition = new Vector3(0, 50000, -20000);
+                    return camera1;
+   
             }
 
             return null;
@@ -1144,7 +1134,7 @@ namespace Skyline_Premier
         public void PurchaseSmallA(GUIElement element)
         {
             Vector3 initialPosition;
-
+           
             if (smallBuildingACount < 25)
             {
                 if (smallBuildingACount < 10) initialPosition = new Vector3(-7000, 0, -15000);
@@ -1210,7 +1200,7 @@ namespace Skyline_Premier
                     Renderer smallBuildingRenderer = new Renderer(
                         objModel: smallBuildingB,
                         objTransform: smallBuilding_B.Transform,
-                        camera: camera1,
+                        camera: activeCamera,
                         content: Content,
                         graphicsDevice: GraphicsDevice,
                         light: light,
@@ -1256,7 +1246,7 @@ namespace Skyline_Premier
                     Renderer smallBuildingRenderer = new Renderer(
                         objModel: smallBuildingC,
                         objTransform: smallBuilding_C.Transform,
-                        camera: activeCamera,
+                        camera: camera1,
                         content: Content,
                         graphicsDevice: GraphicsDevice,
                         light: light,
@@ -1285,9 +1275,9 @@ namespace Skyline_Premier
             {
                 // Generate initial random position
                 initialPosition = new Vector3(
-                    random.Next(-32000, 32000),  // X: Random horizontal range
+                    random.Next(-38000, 34000),  // X: Random horizontal range
                     0,                            // Y: Start with a fixed value
-                    random.Next(-32000, 18000)   // Z: Random depth range
+                    random.Next(-48000, 18000)   // Z: Random depth range
                 );
 
                 if (currency.Spend((int)Building.BuildingPrice.small_D))
@@ -1304,7 +1294,7 @@ namespace Skyline_Premier
                     Renderer smallBuildingRenderer = new Renderer(
                         objModel: smallBuildingC,
                         objTransform: smallBuilding_D.Transform,
-                        camera: activeCamera,
+                        camera: camera1,
                         content: Content,
                         graphicsDevice: GraphicsDevice,
                         light: light,
@@ -1329,7 +1319,7 @@ namespace Skyline_Premier
         public void PurchaseLargeA(GUIElement element)
         {
             Vector3 initialPosition;
-            Vector3 largeAOffsetStep = new Vector3(1500f, 0, 1500f); // Larger offset for Large A buildings
+            Vector3 largeAOffsetStep = new Vector3(3500f, 0, 3500f); // Increased offset for Large A buildings
 
             // Limit to 10 Buildings
             if (largeBuildingACount < 10)
@@ -1345,13 +1335,13 @@ namespace Skyline_Premier
                     // Calculate new position using the larger offset step
                     Vector3 positionOffset = largeAOffsetStep * largeBuildingOffsetIndex;
                     largeBuilding_A.Transform.Position = initialPosition + positionOffset;
-                    largeBuilding_A.Transform.LocalScale = new Vector3(500f, 500f, 500f);
+                    largeBuilding_A.Transform.LocalScale = new Vector3(300f, 300f, 300f); // Smaller scale
 
                     // Add a Renderer component
                     Renderer largeBuildingRenderer = new Renderer(
                         objModel: largeBuildingA,
                         objTransform: largeBuilding_A.Transform,
-                        camera: activeCamera,
+                        camera: camera1,
                         content: Content,
                         graphicsDevice: GraphicsDevice,
                         light: light,
@@ -1375,7 +1365,7 @@ namespace Skyline_Premier
         public void PurchaseLargeB(GUIElement element)
         {
             Vector3 initialPosition;
-            Vector3 largeBOffsetStep = new Vector3(1800f, 0, 1800f); // Larger offset for Large B buildings
+            Vector3 largeBOffsetStep = new Vector3(4000f, 0, 4000f); // Increased offset for Large B buildings
 
             // Limit to 10 Buildings
             if (largeBuildingBCount < 10)
@@ -1391,7 +1381,7 @@ namespace Skyline_Premier
                     // Calculate new position using the larger offset step
                     Vector3 positionOffset = largeBOffsetStep * largeBuildingOffsetIndex;
                     largeBuilding_B.Transform.Position = initialPosition + positionOffset;
-                    largeBuilding_B.Transform.LocalScale = new Vector3(600f, 600f, 600f);
+                    largeBuilding_B.Transform.LocalScale = new Vector3(250f, 250f, 400f); // Smaller scale
 
                     // Add a Renderer component
                     Renderer largeBuildingRenderer = new Renderer(
@@ -1412,7 +1402,7 @@ namespace Skyline_Premier
                     buildings.Add(largeBuilding_B);
 
                     // Increment the offset index for the next building
-                    largeBuildingOffsetIndex += 1;
+                    largeBuildingOffsetIndex += 3;
                     largeBuildingBCount++;
                 }
             }
@@ -1421,7 +1411,7 @@ namespace Skyline_Premier
         public void PurchaseLargeC(GUIElement element)
         {
             Vector3 initialPosition;
-            Vector3 largeCOffsetStep = new Vector3(2000f, 0, 2000f); // Larger offset for Large C buildings
+            Vector3 largeCOffsetStep = new Vector3(4500f, 0, 4500f); // Increased offset for Large C buildings
 
             // Limit to 10 Buildings
             if (largeBuildingCCount < 10)
@@ -1437,7 +1427,7 @@ namespace Skyline_Premier
                     // Calculate new position using the larger offset step
                     Vector3 positionOffset = largeCOffsetStep * largeBuildingOffsetIndex;
                     largeBuilding_C.Transform.Position = initialPosition + positionOffset;
-                    largeBuilding_C.Transform.LocalScale = new Vector3(700f, 700f, 700f);
+                    largeBuilding_C.Transform.LocalScale = new Vector3(350f, 350f, 350f); // Smaller scale
 
                     // Add a Renderer component
                     Renderer largeBuildingRenderer = new Renderer(
@@ -1458,7 +1448,7 @@ namespace Skyline_Premier
                     buildings.Add(largeBuilding_C);
 
                     // Increment the offset index for the next building
-                    largeBuildingOffsetIndex += 1;
+                    largeBuildingOffsetIndex += 3;
                     largeBuildingCCount++;
                 }
             }
@@ -1467,12 +1457,12 @@ namespace Skyline_Premier
         public void PurchaseLargeD(GUIElement element)
         {
             Vector3 initialPosition;
-            Vector3 largeDOffsetStep = new Vector3(2500f, 0, 2500f); // Larger offset for Large D buildings
+            Vector3 largeDOffsetStep = new Vector3(5000f, 0, 5000f); // Increased offset for Large D buildings
 
             // Limit to 10 Buildings
             if (largeBuildingDCount < 4)
             {
-                if (largeBuildingDCount < 8) initialPosition = new Vector3(-30000, 0, -35000);
+                if (largeBuildingDCount < 8) initialPosition = new Vector3(-30000, 0, -55000);
                 else initialPosition = new Vector3(-20000, 0, -45000);
 
                 if (currency.Spend((int)Building.BuildingPrice.large_D))
@@ -1483,7 +1473,7 @@ namespace Skyline_Premier
                     // Calculate new position using the larger offset step
                     Vector3 positionOffset = largeDOffsetStep * largeBuildingOffsetIndex;
                     largeBuilding_D.Transform.Position = initialPosition + positionOffset;
-                    largeBuilding_D.Transform.LocalScale = new Vector3(800f, 800f, 800f);
+                    largeBuilding_D.Transform.LocalScale = new Vector3(600f, 600f, 600f); // Smaller scale
 
                     // Add a Renderer component
                     Renderer largeBuildingRenderer = new Renderer(
@@ -1504,7 +1494,7 @@ namespace Skyline_Premier
                     buildings.Add(largeBuilding_D);
 
                     // Increment the offset index for the next building
-                    largeBuildingOffsetIndex += 2;
+                    largeBuildingOffsetIndex += 3;
                     largeBuildingDCount++;
                 }
             }
@@ -1512,9 +1502,12 @@ namespace Skyline_Premier
 
 
 
+
         private int lastDayChecked = -1; // Keeps track of the last day revenue was processed
-        void RevenueManager()
+        int totalRevenue = 0;
+        public int RevenueManager()
         {
+            
             // Check if a new day has started
             if (cityTime.Days != lastDayChecked)
             {
@@ -1531,7 +1524,13 @@ namespace Skyline_Premier
 
                 currency.Earn( revenueSmallA + revenueSmallB + revenueSmallC + revenueSmallD +
                                revenueLargeA + revenueLargeB + revenueLargeC + revenueLargeD );
+
+                totalRevenue = (revenueSmallA + revenueSmallB + revenueSmallC + revenueSmallD +
+                               revenueLargeA + revenueLargeB + revenueLargeC + revenueLargeD);
             }
+
+
+            return totalRevenue;
         }
 
         private int lastMaintenanceWeek = -1; // Ensure this is initialized properly
@@ -1581,5 +1580,62 @@ namespace Skyline_Premier
             
             return (int)currentLevel;
         }
+
+        int scoreManager()
+        {
+            // Score calculation could involve several factors, such as:
+            // 1. Revenue (higher revenue leads to a higher score)
+            // 2. Maintenance costs (less maintenance costs could result in a higher score)
+            // 3. Current level (higher level could yield a higher score)
+            // You can adjust the weights based on your game's mechanics.
+
+            int revenueScore = totalRevenue / 10;  // Scale down the revenue
+            int maintenanceScore = Math.Max(0, (1000 - totalMaintenanceCost) / 10);  // Inverse scoring for maintenance cost
+            int levelScore = (int)currentLevel;  // Direct score based on current level
+
+            // Combine the scores (you can adjust the weight as per your game's design)
+            int totalScore = revenueScore * maintenanceScore * levelScore;
+
+            // Optionally, apply some multiplier or cap to ensure the score doesn't go beyond a limit
+            totalScore = Math.Min(totalScore, 1000);  // Example: cap score at 1 million
+
+            return totalScore;
+        }
+
+        int Happiness()
+        {
+            // Calculate the total happiness for each building type based on the count of each building
+            int happinessSmallA = (int)BuildingHappiness.small_A * smallBuildingACount;
+            int happinessSmallB = (int)BuildingHappiness.small_B * smallBuildingBCount;
+            int happinessSmallC = (int)BuildingHappiness.small_C * smallBuildingCCount;
+            int happinessSmallD = (int)BuildingHappiness.small_D * smallBuildingDCount;
+            int happinessLargeA = (int)BuildingHappiness.large_A * largeBuildingACount;
+            int happinessLargeB = (int)BuildingHappiness.large_B * largeBuildingBCount;
+            int happinessLargeC = (int)BuildingHappiness.large_C * largeBuildingCCount;
+            int happinessLargeD = (int)BuildingHappiness.large_D * largeBuildingDCount;
+
+            // Total happiness from all buildings
+            int totalHappiness = happinessSmallA + happinessSmallB + happinessSmallC + happinessSmallD +
+                                 happinessLargeA + happinessLargeB + happinessLargeC + happinessLargeD;
+
+            // Calculate the total possible happiness (assuming all buildings are maximized in happiness)
+            // We will multiply the happiness value of each building type by the maximum count (e.g., maximum number of each building)
+            int totalPossibleHappiness = (int)BuildingHappiness.small_A * 25 +
+                                         (int)BuildingHappiness.small_B * 20 +
+                                         (int)BuildingHappiness.small_C * 15 +
+                                         (int)BuildingHappiness.small_D * 10 +
+                                         (int)BuildingHappiness.large_A * largeBuildingACount +
+                                         (int)BuildingHappiness.large_B * 8 +
+                                         (int)BuildingHappiness.large_C * 6 +
+                                         (int)BuildingHappiness.large_D * 4 ;
+
+            // Return happiness as a fraction of total possible happiness (0 to 1)
+            float happinessFraction = (float)totalHappiness / totalPossibleHappiness;
+
+            // Optionally, return it as an integer percentage (0 to 100)
+            return (int)(happinessFraction * 100);
+        }
+
+
     }
 }

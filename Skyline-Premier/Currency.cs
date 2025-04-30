@@ -6,7 +6,7 @@ internal class Currency
 
     public Currency()
     {
-        CurrentBalance = 7651500; // Start with $5000
+        CurrentBalance = 7500; // Start with $7500
     }
 
     public void Earn(int amount)
