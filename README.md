@@ -13,6 +13,7 @@ The engine follows a Unity-style entity-component model: games create `GameObjec
 - **Physics** — `Transform` (position/rotation/scale, world matrix), `Rigidbody` with velocity and force integration, box and sphere colliders
 - **GUI toolkit** — `GUIElement` base with hover/click state and event callbacks; `Button`, `CheckBox`, and `Slider` controls
 - **AI** — A* pathfinding over a grid (`AStarSearch` / `AStarNode`)
+- **Animation** — sprite-sheet animation (`Animation` slices a sheet into frame rows with timed playback) with a state-keyed `AnimationManager<TKey>` for switching between idle/walk/run style states
 - **Managers** — `InputManager` (keyboard/mouse with pressed/released edge detection), `ScreenManager` (resolution/fullscreen setup), `Time` (delta and total time)
 
 The engine builds to `GameEngine.dll`. A game references the DLL, subclasses MonoGame's `Game`, sets up the screen and managers, then builds its world out of GameObjects and components.
