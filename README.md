@@ -1,4 +1,4 @@
-# MonoGame Component Engine + Skyline Premier
+# MonoGame Component Engine + Demo
 
 A reusable 3D game engine library written in C# on top of [MonoGame](https://www.monogame.net/), plus **Skyline Premier**, a city-builder demo built with it.
 
