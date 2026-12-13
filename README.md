@@ -8,19 +8,45 @@ The engine follows a Unity-style entity-component model: games create `GameObjec
 
 ## Engine features
 
-- **Entity-component core** — `GameObject` / `Component` model with lifecycle hooks and `IUpdateable` / `IRenderable` / `IDrawable` contracts, generic add/get component access
-- **Rendering** — model rendering with a custom `Material` system (shader effect + lighting parameters, BasicEffect fallback), heightmap `TerrainRenderer`, `Camera` with view/projection, point lights, 2D sprites
-- **Physics** — `Transform` (position/rotation/scale, world matrix), `Rigidbody` with velocity and force integration, box and sphere colliders
-- **GUI toolkit** — `GUIElement` base with hover/click state and event callbacks; `Button`, `CheckBox`, and `Slider` controls
-- **AI** — A* pathfinding over a grid (`AStarSearch` / `AStarNode`)
-- **Animation** — sprite-sheet animation (`Animation` slices a sheet into frame rows with timed playback) with a state-keyed `AnimationManager<TKey>` for switching between idle/walk/run style states
-- **Managers** — `InputManager` (keyboard/mouse with pressed/released edge detection), `ScreenManager` (resolution/fullscreen setup), `Time` (delta and total time)
+- **Entity-component core**
+  - `GameObject` and `Component` model with lifecycle hooks
+  - `IUpdateable`, `IRenderable`, and `IDrawable` contracts
+  - Generic add/get component access
+- **Rendering**
+  - Model rendering with a custom `Material` system
+  - Shader effect plus lighting parameters, with a BasicEffect fallback
+  - Heightmap `TerrainRenderer`
+  - `Camera` with view and projection
+  - Point lights
+  - 2D sprites
+- **Physics**
+  - `Transform` for position, rotation, scale, and world matrix
+  - `Rigidbody` with velocity and force integration
+  - Box and sphere colliders
+- **GUI toolkit**
+  - `GUIElement` base with hover and click state and event callbacks
+  - `Button`, `CheckBox`, and `Slider` controls
+- **AI**
+  - A* pathfinding over a grid
+  - `AStarSearch` and `AStarNode`
+- **Animation**
+  - Sprite-sheet animation: `Animation` slices a sheet into frame rows with timed playback
+  - State-keyed `AnimationManager<TKey>` for switching between idle, walk, and run style states
+- **Managers**
+  - `InputManager`: keyboard and mouse with pressed/released edge detection
+  - `ScreenManager`: resolution and fullscreen setup
+  - `Time`: delta and total time
 
 The engine builds to `GameEngine.dll`. A game references the DLL, subclasses MonoGame's `Game`, sets up the screen and managers, then builds its world out of GameObjects and components.
 
 ## Skyline Premier
 
-The final project: a city-builder where the player buys and places buildings, manages currency over in-game days, and moves between menu, play, pause, and help scenes. It exercises most of the engine — the GUI toolkit drives the menus and HUD, and the renderer draws the 3D city with a custom HLSL shader. Scene management (a scene dictionary with a history stack) and audio (sound effects, multi-track soundtrack, volume controls) were built at the game level.
+The final project: a city-builder where the player buys and places buildings, manages currency over in-game days, and moves between menu, play, pause, and help scenes. It exercises most of the engine. The GUI toolkit drives the menus and HUD, and the renderer draws the 3D city with a custom HLSL shader.
+
+Scene management and audio were built at the game level:
+
+- Scene management uses a scene dictionary with a history stack.
+- Audio covers sound effects, a multi-track soundtrack, and volume controls.
 
 ## Repository layout
 
@@ -39,4 +65,4 @@ C# · MonoGame 3.8.1 · .NET 6 · HLSL
 
 ## What I learned
 
-Building the engine system by system made the tradeoffs concrete: how a component model keeps game code decoupled from engine code, why input needs previous-frame state for clean button presses, and how much of a "game engine" is really managers and plumbing around a render loop. Skyline Premier was the proof that the pieces composed — the game code mostly wires components and GUI callbacks together instead of reaching into engine internals.
+Building the engine system by system made the tradeoffs concrete: how a component model keeps game code decoupled from engine code, why input needs previous-frame state for clean button presses, and how much of a "game engine" is really managers and plumbing around a render loop. Skyline Premier was the proof that the pieces composed. The game code mostly wires components and GUI callbacks together instead of reaching into engine internals.
