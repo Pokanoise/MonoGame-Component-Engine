@@ -1,6 +1,6 @@
 # MonoGame Component Engine + Skyline Premier
 
-A reusable 3D game engine library written in C# on top of [MonoGame](https://www.monogame.net/), plus **Skyline Premier**, a city-builder game built with it.
+A reusable 3D game engine library written in C# on top of [MonoGame](https://www.monogame.net/), plus **Skyline Premier**, a basic city-builder demo built with it.
 
 The engine follows a Unity-style entity-component model: games create `GameObject`s, attach components to them, and the engine forwards update and draw calls through the component tree. It was built from scratch for ASU's CPI 311 Game Engine Development course (Fall 2024), where each lab added a new engine system and the final project shipped a complete game on top of the result.
 
