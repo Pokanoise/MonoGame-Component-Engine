@@ -1,8 +1,8 @@
 # MonoGame Component Engine + Skyline Premier
 
-A reusable 3D game engine library written in C# on top of [MonoGame](https://www.monogame.net/), plus **Skyline Premier**, a city-builder game built with it.
+A reusable 3D game engine library written in C# on top of [MonoGame](https://www.monogame.net/), plus **Skyline Premier**, a city-builder demo built with it.
 
-The engine follows a Unity-style entity-component model: games create `GameObject`s, attach components to them, and the engine forwards update and draw calls through the component tree. It was built from scratch for ASU's CPI 311 Game Engine Development course (Fall 2024), where each lab added a new engine system and the final project shipped a complete game on top of the result.
+The engine follows a Unity-style entity-component model: games create `GameObject`s, attach components to them, and the engine forwards update and draw calls through the component tree. This is a living repository so updates in the future are to be expected as I continue to add more game engine functionality.
 
 <!-- Add a screenshot or GIF of Skyline Premier here. One image at the top does more than any paragraph. -->
 
@@ -41,7 +41,7 @@ The engine builds to `GameEngine.dll`. A game references the DLL, subclasses Mon
 
 ## Skyline Premier
 
-The final project: a city-builder where the player buys and places buildings, manages currency over in-game days, and moves between menu, play, pause, and help scenes. It exercises most of the engine. The GUI toolkit drives the menus and HUD, and the renderer draws the 3D city with a custom HLSL shader.
+ Skyline Premier is a demo city-builder where the player buys and places buildings, manages currency over in-game days, and moves between menu, play, pause, and help scenes. It exercises most of the engine. The GUI toolkit drives the menus and HUD, and the renderer draws the 3D city with a custom HLSL shader.
 
 Scene management and audio were built at the game level:
 
@@ -53,7 +53,7 @@ Scene management and audio were built at the game level:
 | Folder | What it is |
 | --- | --- |
 | `GameEngine/` | The engine library (builds `GameEngine.dll`) |
-| `Skyline-Premier/` | Final game built on the engine |
+| `Skyline-Premier/` | Demo built on the engine |
 
 ## Building
 
